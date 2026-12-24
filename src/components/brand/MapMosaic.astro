@@ -1,0 +1,118 @@
+---
+/**
+ * Mosaico de fundo: o símbolo do MAPA (sem o pin) repetido em 5 tons.
+ *
+ * A arte é a do cliente (scripts/media/mosaic/*.png), vetorizada por
+ * scripts/media/vectorize_mosaic.py em mosaic-art.ts: uma geometria, duas
+ * paletas (cinza no Hero, azul na seção 2).
+ *
+ * Colocação (mosaic-layout.ts): a da referência v2 do cliente, encaixada nos
+ * pixels da print. A imagem aparece girada −39,75° e cortada à esquerda por
+ * uma reta paralela à própria borda. O azul usa EXATAMENTE a mesma grade,
+ * alinhada na página: o mosaico do Hero continua na seção 2, só que em azul.
+ *
+ * Movimento: os dois rolam sem fim na diagonal das colunas. A arte se repete
+ * na vertical a cada 202,67 px (608 px = 3 linhas); aqui usamos uma faixa de
+ * 5 linhas (BAND) repetida, então a emenda não aparece. Quem anda é só um
+ * `transform` (a GPU desloca a imagem já desenhada; nada é redesenhado).
+ */
+import { BAND, BAND_TOP, COPIES, CROP_X } from './mosaic-layout';
+import { MOSAIC_BLUE, MOSAIC_GRAY, MOSAIC_PATHS, MOSAIC_W } from './mosaic-art';
+
+interface Props {
+  class?: string;
+  variant: 'gray' | 'blue';
+}
+
+const { class: className, variant } = Astro.props;
+const [background, ...shades] = variant === 'gray' ? MOSAIC_GRAY : MOSAIC_BLUE;
+const id = `mosaic-band-${variant}`;
+const width = MOSAIC_W - CROP_X;
+const height = BAND * COPIES;
+// +1 px de sobreposição entre cópias (conteúdo idêntico): sem fio na emenda.
+const copies = Array.from({ length: COPIES }, (_, k) => k * BAND);
+---
+
+<div class:list={['mosaic', className]} data-mosaic={variant} aria-hidden="true">
+  <div class="mosaic__plane" data-mosaic-plane>
+    <div class="mosaic__flow">
+      <svg
+        viewBox={`${CROP_X} ${BAND_TOP} ${width} ${height}`}
+        width={width}
+        height={height}
+        focusable="false"
+      >
+        <defs>
+          <clipPath id={`${id}-clip`}>
+            <rect x={CROP_X} y={BAND_TOP} width={width} height={BAND + 1}></rect>
+          </clipPath>
+          <g id={id} clip-path={`url(#${id}-clip)`}>
+            <rect x={CROP_X} y={BAND_TOP} width={width} height={BAND + 1} fill={background}></rect>
+            {MOSAIC_PATHS.map((d, i) => (
+              <path d={d} fill={shades[i]} />
+            ))}
+          </g>
+        </defs>
+        {copies.map((y) => (
+          <use href={`#${id}`} y={y} />
+        ))}
+      </svg>
+    </div>
+  </div>
+</div>
+
+<script>
+  import { initMosaics } from './mosaic-layout';
+
+  initMosaics();
+</script>
+
+<style>
+  .mosaic {
+    position: absolute;
+    overflow: hidden;
+    pointer-events: none;
+  }
+
+  .mosaic__plane {
+    position: absolute;
+    top: 0;
+    left: 0;
+    transform-origin: 0 0;
+    /* Até o script posicionar (mosaic-layout.ts), não aparece torto. */
+    opacity: 0;
+  }
+
+  .mosaic[data-ready] .mosaic__plane {
+    opacity: 1;
+  }
+
+  .mosaic__plane svg {
+    display: block;
+  }
+
+  .mosaic__flow {
+    will-change: transform;
+    /* 40 s por faixa (LOOP_S em mosaic-layout.ts; o teste confere). */
+    animation: mosaic-flow 40s linear infinite;
+  }
+
+  .mosaic[data-paused] .mosaic__flow {
+    animation-play-state: paused;
+  }
+
+  /* Uma faixa (BAND = 1013.33 px da arte, ver mosaic-layout.ts) por volta,
+   * na direção das colunas: para cima na arte; na tela, diagonal para cima e
+   * para a esquerda. Valor fixo (sem var()) para a animação rodar na GPU. */
+  @keyframes mosaic-flow {
+    to {
+      transform: translateY(-1013.33px);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .mosaic__flow {
+      animation: none;
+    }
+  }
+</style>

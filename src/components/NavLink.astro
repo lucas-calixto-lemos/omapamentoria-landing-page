@@ -1,0 +1,61 @@
+---
+/** Link de texto da navegação: sublinhado que desliza da esquerda (mesmo
+ *  ritmo do botão). Destino sempre via config/links.ts. */
+import type { ActionId } from '../config/links';
+import { resolveAction } from '../lib/destination';
+
+interface Props {
+  action: ActionId;
+  label: string;
+  class?: string;
+}
+
+const { action, label, class: className } = Astro.props;
+const resolved = resolveAction(action);
+const Tag = resolved.tag;
+---
+
+<Tag {...resolved.attrs} class:list={['nav-link', className]} data-action={action}>
+  {label}
+</Tag>
+
+<style>
+  .nav-link {
+    position: relative;
+    display: inline-block;
+    padding: 0.35em 0;
+    border: 0;
+    background: none;
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    font-size: var(--fs-nav);
+    font-weight: var(--fw-regular);
+    line-height: 1.2;
+    text-decoration: none;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+
+  .nav-link::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0.15em;
+    height: 2px;
+    background: var(--color-blue);
+    transform: scaleX(0);
+    transform-origin: left center;
+    transition: transform var(--dur-button) var(--ease-out);
+  }
+
+  @media (hover: hover) {
+    .nav-link:hover::after {
+      transform: scaleX(1);
+    }
+  }
+
+  .nav-link:focus-visible::after {
+    transform: scaleX(1);
+  }
+</style>

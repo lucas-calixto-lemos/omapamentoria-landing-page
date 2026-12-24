@@ -1,0 +1,12 @@
+dist
+.astro
+node_modules
+package-lock.json
+test-results
+playwright-report
+src/assets/**/*.png
+src/assets/**/*.jpg
+src/assets/**/*.mp4
+src/assets/hero/geometry.*
+public
+*.py

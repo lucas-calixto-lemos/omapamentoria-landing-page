@@ -1,0 +1,43 @@
+---
+/**
+ * Curvas "vivas" do site (ver living-line.ts). Um único canvas fixo, por
+ * cima das seções e abaixo da navegação; puramente decorativo.
+ * Onde as curvas ficam em cada seção: scenes.ts.
+ */
+---
+
+<canvas class="living-line" data-living-line aria-hidden="true"></canvas>
+
+<script>
+  import { initLivingLine } from './living-line';
+
+  const canvas = document.querySelector<HTMLCanvasElement>('[data-living-line]');
+  if (canvas) initLivingLine(canvas);
+</script>
+
+<style>
+  .living-line {
+    position: fixed;
+    inset: 0;
+    z-index: var(--z-line);
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    /* A cor do traço é lida daqui pelo script (um token, não um valor solto). */
+    color: var(--color-line);
+    transition: opacity var(--dur-dim) var(--ease-in-out);
+  }
+
+  /* Acompanha o escurecimento quando o vídeo está em destaque. */
+  :global(html[data-spotlight-active]) .living-line {
+    opacity: 0.3;
+  }
+
+  /* Régua invisível para o script saber quanto vale 1 px do design. */
+  :global(.living-line__probe) {
+    position: absolute;
+    visibility: hidden;
+    width: calc(1000 * var(--dpx));
+    height: 0;
+  }
+</style>

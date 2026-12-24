@@ -1,0 +1,151 @@
+---
+/**
+ * Botão ÚNICO do site.
+ *
+ * Efeito: no hover/foco, a versão com cores invertidas entra como uma "cortina"
+ * da esquerda para a direita (~300 ms) e se desfaz suavemente ao sair.
+ * Técnica: uma segunda camada (fundo + texto invertidos) revelada com
+ * clip-path. Assim o texto inverte exatamente onde a cortina passa, em vez de
+ * trocar de cor de uma vez.
+ *
+ * O destino vem de `config/links.ts` (via `action`); nunca de um href solto.
+ */
+import { CONTENT } from '../config/content';
+import type { ActionId } from '../config/links';
+import { resolveAction } from '../lib/destination';
+
+export type ButtonVariant = 'primary' | 'outline' | 'danger' | 'light';
+
+interface Props {
+  action: ActionId;
+  label: string;
+  variant?: ButtonVariant;
+  /** Seta ↗ no canto (botão "Assistir vídeo completo"). */
+  arrow?: boolean;
+  class?: string;
+}
+
+const { action, label, variant = 'primary', arrow = false, class: className } = Astro.props;
+const resolved = resolveAction(action);
+const Tag = resolved.tag;
+---
+
+<Tag {...resolved.attrs} class:list={['btn', `btn--${variant}`, className]} data-action={action}>
+  <span class="btn__label">{label}</span>
+  <span class="btn__fill" aria-hidden="true">
+    <span class="btn__label">{label}</span>
+  </span>
+  {resolved.external && <span class="visually-hidden">{CONTENT.a11y.newTab}</span>}
+  {arrow && (
+    <svg class="btn__arrow" viewBox="0 0 32 32" aria-hidden="true" focusable="false">
+      <path d="M3 29 L28 4 M10 4 H28 V22" fill="none" stroke="currentColor" stroke-width="3.6" />
+    </svg>
+  )}
+</Tag>
+
+<style>
+  .btn {
+    /* Cada variante define só estas 5 cores. */
+    --btn-bg: var(--color-blue);
+    --btn-fg: var(--color-white);
+    --btn-bg-inv: var(--color-white);
+    --btn-fg-inv: var(--color-blue);
+    --btn-border: var(--color-blue);
+    --btn-border-width: var(--button-border);
+
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: var(--button-height);
+    padding: 0 var(--button-pad-x);
+    border: var(--btn-border-width) solid var(--btn-border);
+    border-radius: 0;
+    background: var(--btn-bg);
+    color: var(--btn-fg);
+    font-family: var(--font-sans);
+    font-size: var(--fs-button);
+    font-weight: var(--fw-regular);
+    line-height: 1;
+    white-space: nowrap;
+    text-decoration: none;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    user-select: none;
+  }
+
+  .btn--outline {
+    --btn-bg: var(--color-white);
+    --btn-fg: var(--color-blue);
+    --btn-bg-inv: var(--color-blue);
+    --btn-fg-inv: var(--color-white);
+  }
+
+  .btn--danger {
+    --btn-bg: var(--color-red);
+    --btn-fg: var(--color-white);
+    --btn-bg-inv: var(--color-white);
+    --btn-fg-inv: var(--color-red);
+    --btn-border: var(--color-red);
+  }
+
+  /* Sobre o vídeo não há borda: o azul-marinho cobre o botão inteiro. */
+  .btn--light {
+    --btn-bg: var(--color-white);
+    --btn-fg: var(--color-navy);
+    --btn-bg-inv: var(--color-navy);
+    --btn-fg-inv: var(--color-white);
+    --btn-border-width: 0px;
+  }
+
+  .btn__label {
+    position: relative;
+    /* Ajuste óptico: a Poppins tem mais espaço acima das maiúsculas. */
+    padding-top: 0.08em;
+  }
+
+  .btn__fill {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0 var(--button-pad-x);
+    background: var(--btn-bg-inv);
+    color: var(--btn-fg-inv);
+    clip-path: inset(0 100% 0 0);
+    transition: clip-path var(--dur-button) var(--ease-out);
+    pointer-events: none;
+  }
+
+  /* Só dispositivos com hover real: em telas de toque o "hover" ficaria preso. */
+  @media (hover: hover) {
+    .btn:hover .btn__fill {
+      clip-path: inset(0 0 0 0);
+    }
+  }
+
+  .btn:focus-visible .btn__fill,
+  .btn:active .btn__fill {
+    clip-path: inset(0 0 0 0);
+  }
+
+  .btn:focus-visible {
+    outline: 3px solid var(--btn-border);
+    outline-offset: 4px;
+  }
+
+  .btn--light:focus-visible {
+    outline-color: var(--color-white);
+  }
+
+  .btn__arrow {
+    position: absolute;
+    right: calc(-2 * var(--dpx));
+    bottom: calc(-13 * var(--dpx));
+    width: calc(32 * var(--dpx));
+    height: calc(32 * var(--dpx));
+    color: var(--color-blue);
+    pointer-events: none;
+  }
+</style>

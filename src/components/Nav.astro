@@ -1,0 +1,218 @@
+---
+/**
+ * Navegação fixa no topo.
+ * - Escondida enquanto o Hero está na tela; desce quando o Hero sai e sobe
+ *   quando ele volta (nav.ts). Foco por teclado sempre a revela.
+ * - < 1024 px: ícone + "Faça parte" + botão de menu, que abre um <dialog>
+ *   em tela cheia (o <dialog> nativo já prende o foco e fecha com Esc).
+ */
+import { Image } from 'astro:assets';
+import icon from '../assets/brand/icon-color.png';
+import { CONTENT } from '../config/content';
+import { resolveAction } from '../lib/destination';
+import Button from './Button.astro';
+import NavLink from './NavLink.astro';
+
+const home = resolveAction('navHome');
+const { nav, brand } = CONTENT;
+---
+
+<header id="site-nav" class="nav" data-nav data-visible="false">
+  <nav class="nav__bar" aria-label={nav.label}>
+    <a class="nav__brand" {...home.attrs}>
+      <Image src={icon} alt={brand.iconAlt} width={48} densities={[1, 2, 3]} loading="eager" />
+    </a>
+    <ul class="nav__links">
+      {nav.items.map((item) => (
+        <li>
+          <NavLink action={item.action} label={item.label} />
+        </li>
+      ))}
+    </ul>
+    <Button class="nav__cta" action={nav.cta.action} label={nav.cta.label} variant="danger" />
+    <button class="nav__toggle" type="button" aria-haspopup="dialog" aria-controls="nav-menu" data-menu-open>
+      <span class="visually-hidden">{nav.openMenu}</span>
+      <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+        <path d="M3 6h18M3 12h18M3 18h18" stroke="currentColor" stroke-width="2" fill="none"></path>
+      </svg>
+    </button>
+  </nav>
+
+  <dialog id="nav-menu" class="menu" aria-label={nav.label}>
+    <button class="menu__close" type="button" data-menu-close>
+      <span class="visually-hidden">{nav.closeMenu}</span>
+      <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+        <path d="M5 5l14 14M19 5L5 19" stroke="currentColor" stroke-width="2" fill="none"></path>
+      </svg>
+    </button>
+    <ul class="menu__links">
+      {nav.items.map((item) => (
+        <li>
+          <NavLink class="menu__link" action={item.action} label={item.label} />
+        </li>
+      ))}
+    </ul>
+    <Button class="menu__cta" action={nav.cta.action} label={nav.cta.label} variant="danger" />
+  </dialog>
+</header>
+
+<script>
+  import { initNav } from './nav';
+
+  initNav();
+</script>
+
+<style>
+  .nav {
+    position: fixed;
+    inset: 0 0 auto;
+    z-index: var(--z-nav);
+    height: var(--nav-height);
+    background: var(--color-white);
+    transform: translateY(-100%);
+    transition: transform var(--dur-nav) var(--ease-in-out);
+    will-change: transform;
+  }
+
+  .nav[data-visible='true'],
+  .nav:focus-within {
+    transform: translateY(0);
+    transition-timing-function: var(--ease-out);
+  }
+
+  .nav__bar {
+    display: flex;
+    align-items: center;
+    height: 100%;
+    padding: 0 calc(7 * var(--dpx)) 0 calc(26 * var(--dpx));
+  }
+
+  .nav__brand {
+    display: block;
+    flex: none;
+    width: calc(32 * var(--dpx));
+  }
+
+  .nav__brand :global(img) {
+    width: 100%;
+    height: auto;
+  }
+
+  .nav__links {
+    display: flex;
+    gap: calc(84 * var(--dpx));
+    margin: 0 auto 0 calc(36 * var(--dpx));
+    padding: 0;
+    list-style: none;
+  }
+
+  .nav :global(.nav__cta) {
+    min-height: calc(42 * var(--dpx));
+    padding-inline: calc(23 * var(--dpx));
+    font-size: var(--fs-nav-cta);
+  }
+
+  .nav__toggle,
+  .menu__close {
+    display: none;
+    width: 44px;
+    height: 44px;
+    padding: 10px;
+    border: 0;
+    background: none;
+    color: var(--color-navy);
+    cursor: pointer;
+  }
+
+  /* ---------- Tablet e celular */
+  @media (max-width: 1023px) {
+    .nav__bar {
+      gap: 12px;
+      padding: 0 calc(var(--gutter) - 10px) 0 var(--gutter);
+    }
+
+    .nav__brand {
+      width: 34px;
+      margin-right: auto;
+    }
+
+    .nav__links {
+      display: none;
+    }
+
+    .nav :global(.nav__cta) {
+      min-height: 40px;
+      padding-inline: 16px;
+      font-size: var(--fs-nav-cta);
+    }
+
+    .nav__toggle {
+      display: block;
+    }
+  }
+
+  /* ---------- Menu em tela cheia (<dialog>) */
+  .menu {
+    width: 100%;
+    max-width: none;
+    height: 100dvh;
+    max-height: none;
+    margin: 0;
+    padding: 72px var(--gutter) 40px;
+    border: 0;
+    background: var(--color-white);
+    opacity: 0;
+    transform: translateY(-16px);
+    transition:
+      opacity 280ms var(--ease-out),
+      transform 280ms var(--ease-out),
+      overlay 280ms allow-discrete,
+      display 280ms allow-discrete;
+  }
+
+  .menu[open] {
+    display: flex;
+    flex-direction: column;
+    gap: 32px;
+    opacity: 1;
+    transform: none;
+  }
+
+  @starting-style {
+    .menu[open] {
+      opacity: 0;
+      transform: translateY(-16px);
+    }
+  }
+
+  .menu::backdrop {
+    background: transparent;
+  }
+
+  .menu__close {
+    display: block;
+    position: absolute;
+    top: 6px;
+    right: calc(var(--gutter) - 10px);
+  }
+
+  .menu__links {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 0;
+    list-style: none;
+  }
+
+  .menu :global(.menu__link) {
+    font-size: 26px;
+  }
+
+  .menu :global(.menu__cta) {
+    align-self: flex-start;
+  }
+
+  :global(html:has(.menu[open])) {
+    overflow: hidden;
+  }
+</style>

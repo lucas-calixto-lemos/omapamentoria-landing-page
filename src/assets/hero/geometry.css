@@ -1,0 +1,8 @@
+/* Gerado por scripts/media/photo_pipeline.py. Não editar à mão.
+ * Proporções das camadas do Hero em relação à ALTURA da moldura. */
+.hero__media {
+  --scene-w: 3.46806;
+  --students-w: 3.46806;
+  --students-h: 1.42112;
+  --students-top: 0.12777;
+}

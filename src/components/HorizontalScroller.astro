@@ -1,0 +1,230 @@
+---
+/**
+ * Retângulo branco com conteúdo em colunas e barra horizontal própria.
+ * A barra nativa fica escondida (visual do design); o "puxador" cinza com
+ * setas é desenhado aqui e controlado por horizontal-scroller.ts.
+ */
+interface Props {
+  /** id único da região rolável (usado por aria-controls). */
+  id: string;
+  items: readonly string[];
+  label: string;
+  previousLabel: string;
+  nextLabel: string;
+  class?: string;
+}
+
+const { id, items, label, previousLabel, nextLabel, class: className } = Astro.props;
+---
+
+<div class:list={['hs', className]} data-hs data-at-start="true" data-at-end="false">
+  {/* Região rolável precisa ser focável para quem usa teclado (WCAG 2.1.1). */}
+  {/* eslint-disable-next-line astro/jsx-a11y/no-noninteractive-tabindex */}
+  <div class="hs__viewport" id={id} data-hs-viewport tabindex="0" role="region" aria-label={label}>
+    <div class="hs__content">
+      {items.map((text) => (
+        <p class="hs__item" data-hs-item>
+          {text}
+        </p>
+      ))}
+    </div>
+  </div>
+
+  <div class="hs__track" data-hs-track>
+    <div
+      class="hs__thumb"
+      data-hs-thumb
+      role="scrollbar"
+      aria-orientation="horizontal"
+      aria-valuemin="0"
+      aria-valuemax="100"
+      aria-valuenow="0"
+      aria-controls={id}
+    >
+      <button class="hs__arrow hs__arrow--prev" type="button" data-hs-step="-1" aria-label={previousLabel}>
+        <svg viewBox="0 0 12 20" aria-hidden="true" focusable="false">
+          <path d="M10 2 2 10l8 8"></path>
+        </svg>
+      </button>
+      <button class="hs__arrow hs__arrow--next" type="button" data-hs-step="1" aria-label={nextLabel}>
+        <svg viewBox="0 0 12 20" aria-hidden="true" focusable="false">
+          <path d="m2 2 8 8-8 8"></path>
+        </svg>
+      </button>
+    </div>
+  </div>
+</div>
+
+<script>
+  import { initHorizontalScroller } from './horizontal-scroller';
+
+  document.querySelectorAll<HTMLElement>('[data-hs]').forEach(initHorizontalScroller);
+</script>
+
+<style>
+  .hs {
+    --hs-pad-left: calc(64 * var(--dpx));
+    --hs-gap: calc(146 * var(--dpx));
+    --hs-col: calc(428 * var(--dpx));
+    --hs-thumb-w: calc(230 * var(--dpx));
+    --hs-thumb-h: calc(26 * var(--dpx));
+
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    background: var(--color-white);
+  }
+
+  .hs__viewport {
+    overflow-x: auto;
+    overflow-y: hidden;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+    /* Sem scroll-behavior: smooth aqui: a suavidade vem da interpolação em JS
+     * e as duas juntas "brigariam". */
+  }
+
+  /* Desktop: colunas, espaço entre elas e margem são proporcionais à largura
+   * da caixa (798 px no print), não ao `--dpx`. A caixa ocupa "o resto" da
+   * linha e cresce mais que o texto quando a escala geral diminui; medindo
+   * pela caixa, o 2º bloco continua cortado na borda como no design, e a
+   * rolagem lateral continua tendo para onde ir. */
+  @media (min-width: 1024px) {
+    .hs__viewport {
+      container-type: inline-size;
+    }
+
+    .hs__content {
+      --hs-pad-left: calc(64 / 798 * 100cqi);
+      --hs-gap: calc(146 / 798 * 100cqi);
+      --hs-col: calc(428 / 798 * 100cqi);
+    }
+  }
+
+  .hs__viewport::-webkit-scrollbar {
+    display: none;
+  }
+
+  .hs__viewport:focus-visible {
+    outline: 3px solid var(--color-blue);
+    outline-offset: -3px;
+  }
+
+  .hs__content {
+    display: flex;
+    column-gap: var(--hs-gap);
+    width: max-content;
+    padding: calc(68 * var(--dpx)) var(--hs-pad-left) calc(33 * var(--dpx));
+  }
+
+  .hs__item {
+    flex: none;
+    width: var(--hs-col);
+    font-size: var(--fs-body-lg);
+    line-height: var(--lh-body-lg);
+    text-align: justify;
+    hyphens: manual;
+    color: var(--color-ink);
+  }
+
+  .hs__track {
+    position: relative;
+    height: var(--hs-thumb-h);
+    margin: 0 calc(48 * var(--dpx));
+  }
+
+  .hs__thumb {
+    position: absolute;
+    left: 0;
+    bottom: 0;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    width: var(--hs-thumb-w);
+    height: var(--hs-thumb-h);
+    background: var(--color-scroll-thumb);
+    cursor: grab;
+    touch-action: none;
+    transition: background-color 200ms;
+    will-change: transform;
+  }
+
+  .hs__thumb:hover,
+  .hs[data-dragging] .hs__thumb {
+    background: var(--color-scroll-thumb-active);
+  }
+
+  .hs[data-dragging] .hs__thumb {
+    cursor: grabbing;
+  }
+
+  .hs__arrow {
+    display: grid;
+    place-items: center;
+    width: calc(30 * var(--dpx));
+    height: 100%;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--color-white);
+    cursor: pointer;
+  }
+
+  .hs__arrow svg {
+    width: calc(10 * var(--dpx));
+    height: calc(17 * var(--dpx));
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2.2;
+  }
+
+  .hs[data-at-start='true'] .hs__arrow--prev,
+  .hs[data-at-end='true'] .hs__arrow--next {
+    opacity: 0.45;
+  }
+
+  /* Toque: deslizar com o dedo encaixa bloco a bloco. */
+  @media (pointer: coarse) {
+    .hs__viewport {
+      scroll-snap-type: x mandatory;
+      scroll-padding-inline: var(--hs-pad-left);
+    }
+
+    .hs__item {
+      scroll-snap-align: start;
+    }
+  }
+
+  @media (max-width: 1023px) {
+    .hs {
+      --hs-pad-left: var(--gutter);
+      --hs-gap: 48px;
+      --hs-col: min(520px, 100vw - 2 * var(--gutter) - 32px);
+      --hs-thumb-w: 150px;
+      --hs-thumb-h: 26px;
+    }
+
+    .hs__content {
+      padding: 40px var(--gutter) 32px;
+    }
+
+    .hs__track {
+      margin: 0 var(--gutter);
+    }
+
+    .hs__arrow {
+      width: 30px;
+    }
+
+    .hs__arrow svg {
+      width: 9px;
+      height: 15px;
+    }
+  }
+
+  @media (max-width: 639px) {
+    .hs__item {
+      text-align: left;
+    }
+  }
+</style>

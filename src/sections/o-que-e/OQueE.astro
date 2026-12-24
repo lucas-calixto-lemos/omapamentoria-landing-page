@@ -1,0 +1,119 @@
+---
+/**
+ * Seção 2: "O que é uma mentoria?"
+ * Fundo azul; título à esquerda; retângulo branco que sangra até a borda
+ * direita com scroll horizontal (HorizontalScroller).
+ *
+ * Espaçamento: no Canva, o azul abaixo do retângulo ficou grande demais.
+ * Combinado: um pouco MENOR que o azul visível acima do retângulo
+ * (107 px do design, abaixo da navegação) → 92 px.
+ */
+import MapMosaic from '../../components/brand/MapMosaic.astro';
+import HorizontalScroller from '../../components/HorizontalScroller.astro';
+import Section from '../../components/Section.astro';
+import { CONTENT } from '../../config/content';
+import { SECTION_IDS } from '../../config/sections';
+
+const { whatIs } = CONTENT;
+---
+
+<Section id={SECTION_IDS.oQueE} class="what-is">
+  <MapMosaic class="what-is__mosaic" variant="blue" />
+  <div class="what-is__inner">
+    <hgroup class="what-is__heading">
+      <h2 class="what-is__title">{whatIs.title}</h2>
+      <p class="what-is__subtitle">{whatIs.subtitle}</p>
+    </hgroup>
+    <HorizontalScroller
+      id="o-que-e-blocos"
+      class="what-is__box"
+      items={whatIs.blocks}
+      label={whatIs.scrollerLabel}
+      previousLabel={whatIs.previous}
+      nextLabel={whatIs.next}
+    />
+  </div>
+</Section>
+
+<style>
+  .what-is {
+    z-index: var(--z-section);
+    background: var(--color-blue);
+    /* No topo: espaço para a metade de baixo do mapa 3D que atravessa a
+     * divisa (sections/ponte-mapa), com folga até o título. Nunca menos que
+     * a navegação fixa + os 107 px do design. */
+    padding: max(calc(var(--nav-height) + 107 * var(--dpx)), calc(var(--map-h) / 2 + 28 * var(--dpx))) 0
+      calc(92 * var(--dpx));
+  }
+
+  /* Mosaico azul no alto: continuação do mosaico do Hero, atrás do
+   * conteúdo; a altura (até o topo do retângulo branco) vem do script. */
+  .what-is :global(.what-is__mosaic) {
+    top: 0;
+    left: 0;
+    z-index: 0;
+    width: 100%;
+  }
+
+  .what-is__inner {
+    position: relative;
+    z-index: 1;
+    display: grid;
+    /* minmax(0, 1fr): sem isso a coluna cresce até caber todo o conteúdo
+     * do retângulo e não sobra nada para rolar na horizontal. */
+    grid-template-columns: calc(568 * var(--dpx)) minmax(0, 1fr);
+    align-items: start;
+  }
+
+  .what-is__heading {
+    padding: calc(34 * var(--dpx)) calc(20 * var(--dpx)) 0 var(--gutter);
+  }
+
+  .what-is__title {
+    color: var(--color-white);
+    font-size: var(--fs-section-title);
+    font-weight: var(--fw-bold);
+    line-height: var(--lh-section-title);
+    letter-spacing: -0.01em;
+  }
+
+  .what-is__subtitle {
+    margin-top: calc(14 * var(--dpx));
+    color: var(--color-ink-soft);
+    font-size: var(--fs-section-subtitle);
+    font-weight: var(--fw-bold);
+    line-height: var(--lh-section-subtitle);
+    letter-spacing: -0.01em;
+  }
+
+  @media (max-width: 1023px) {
+    .what-is {
+      padding: max(calc(var(--nav-height) + 48px), calc(var(--map-h) / 2 + 24px)) 0 56px;
+    }
+
+    .what-is__inner {
+      grid-template-columns: minmax(0, 1fr);
+      row-gap: 32px;
+    }
+
+    .what-is__heading {
+      padding: 0 var(--gutter);
+    }
+
+    .what-is__subtitle {
+      margin-top: 10px;
+    }
+
+    /* No tablet o retângulo ainda sangra para a direita, recuado à esquerda
+     * como no desktop; no celular ocupa a largura toda. */
+    .what-is :global(.what-is__box) {
+      margin-left: var(--gutter);
+    }
+  }
+
+  @media (max-width: 639px) {
+    .what-is :global(.what-is__box) {
+      margin-left: 0;
+    }
+  }
+</style>

@@ -1,0 +1,33 @@
+---
+/**
+ * A página é só a LISTA ORDENADA de seções. Para adicionar uma seção,
+ * crie a pasta em src/sections/<nome>/ e inclua o componente aqui
+ * (passo a passo no README).
+ */
+import Nav from '../components/Nav.astro';
+import LivingLine from '../components/living-line/LivingLine.astro';
+import Base from '../layouts/Base.astro';
+import Hero from '../sections/hero/Hero.astro';
+import MapBridge from '../sections/ponte-mapa/MapBridge.astro';
+import OQueE from '../sections/o-que-e/OQueE.astro';
+import VideoSection from '../sections/video/VideoSection.astro';
+---
+
+<Base>
+  <Nav />
+  <main id="conteudo">
+    <Hero />
+    <MapBridge />
+    <OQueE />
+    <VideoSection />
+  </main>
+  <LivingLine />
+</Base>
+
+<script>
+  import { initSmoothScroll } from '../lib/smooth-scroll';
+  import { initSpotlight } from '../lib/spotlight';
+
+  initSpotlight();
+  initSmoothScroll();
+</script>
