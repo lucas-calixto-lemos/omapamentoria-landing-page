@@ -5,8 +5,9 @@ import { GRID_ON } from '../../src/config/grid';
 /** O mapa 3D saiu da página por enquanto (vai ser reposicionado; nada foi
  *  apagado). Volte para `true` quando o <MapBridge /> voltar ao index.astro. */
 const MAP_ON_PAGE = false;
-/** "O que é" e o Vídeo também saíram da página por enquanto (só Hero +
- *  aprovados). Volte para `true` quando voltarem ao index.astro. */
+/** A versão ANTIGA de "O que é" (retângulo com scroll horizontal) e o Vídeo
+ *  saíram da página. A "O que é" atual (Cursinho ≠ Mentoria) tem testes
+ *  próprios no fim do arquivo. Volte para `true` se a antiga voltar. */
 const WHAT_IS_ON_PAGE = false;
 const VIDEO_ON_PAGE = false;
 /** Bot fora do Hero por enquanto (SHOW_BOT em Hero.astro). */
@@ -600,5 +601,79 @@ test.describe('celular', () => {
     expect(max).toBeGreaterThan(0);
     await viewport.evaluate((el) => el.scrollTo({ left: 200 }));
     await expect.poll(() => viewport.evaluate((el) => el.scrollLeft)).toBeGreaterThan(0);
+  });
+});
+
+test.describe('Cursinho ≠ Mentoria', () => {
+  const videos = (page: Page) =>
+    page.evaluate(() =>
+      [...document.querySelectorAll<HTMLVideoElement>('[data-loop-video]')].map((v) => ({
+        t: v.currentTime,
+        paused: v.paused,
+      })),
+    );
+
+  test('as duas animações tocam juntas, sem moldura, e recomeçam juntas com fade', async ({ page }) => {
+    const errors = trackErrors(page);
+    await page.goto('/');
+    await page.locator('[data-compare]').scrollIntoViewIfNeeded();
+    await expect.poll(async () => (await videos(page)).every((v) => !v.paused && v.t > 0.3)).toBe(true);
+    const [a, b] = await videos(page);
+    expect(Math.abs(a!.t - b!.t)).toBeLessThan(0.15);
+
+    // Sem moldura: sem borda, sem sombra, bordas esfumadas e multiply.
+    const look = await page.evaluate(() => {
+      const css = getComputedStyle(document.querySelector('[data-loop-video]')!);
+      return {
+        border: css.borderTopWidth,
+        shadow: css.boxShadow,
+        blend: css.mixBlendMode,
+        mask: css.maskImage,
+      };
+    });
+    expect(look).toMatchObject({ border: '0px', shadow: 'none', blend: 'multiply' });
+    expect(look.mask).toContain('linear-gradient');
+
+    // Leva as duas para perto do fim: some (fade) e recomeçam do início, juntas.
+    await page.evaluate(() =>
+      document.querySelectorAll<HTMLVideoElement>('[data-loop-video]').forEach((v) => {
+        v.currentTime = v.duration - 0.4;
+      }),
+    );
+    await expect(page.locator('[data-compare]')).toHaveAttribute('data-loop-out', '');
+    await expect.poll(async () => (await videos(page)).every((v) => !v.paused && v.t < 2)).toBe(true);
+    await expect(page.locator('[data-compare]')).not.toHaveAttribute('data-loop-out');
+    const [c, d] = await videos(page);
+    expect(Math.abs(c!.t - d!.t)).toBeLessThan(0.15);
+    expect(errors).toEqual([]);
+  });
+
+  test('botão pausa e retoma as duas; "O que é" na barra leva à seção', async ({ page }) => {
+    await page.goto('/');
+    const toggle = page.locator('[data-loop-toggle]');
+    await toggle.scrollIntoViewIfNeeded();
+    await expect(toggle).toHaveAttribute('data-state', 'playing');
+    await toggle.click();
+    await expect(toggle).toHaveAttribute('data-state', 'paused');
+    expect((await videos(page)).every((v) => v.paused)).toBe(true);
+    await toggle.click();
+    await expect.poll(async () => (await videos(page)).every((v) => !v.paused)).toBe(true);
+    await expect(page.locator('a[href$="#o-que-e"]', { hasText: 'O que é' }).first()).toBeAttached();
+  });
+
+  test('reduzir movimento: não tocam sozinhas e mostram a cena final', async ({ browser }) => {
+    const ctx = await browser.newContext({ reducedMotion: 'reduce' });
+    const page = await ctx.newPage();
+    await page.goto('/');
+    await page.locator('[data-compare]').scrollIntoViewIfNeeded();
+    await page.waitForTimeout(600);
+    expect((await videos(page)).every((v) => v.paused)).toBe(true);
+    const posters = await page.evaluate(() =>
+      [...document.querySelectorAll<HTMLVideoElement>('[data-loop-video]')].map((v) =>
+        v.poster.endsWith(v.dataset['posterEnd']!),
+      ),
+    );
+    expect(posters).toEqual([true, true]);
+    await ctx.close();
   });
 });

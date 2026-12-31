@@ -1,0 +1,58 @@
+---
+/**
+ * Divisor entre seções (ideia do cliente, 2026-12-31, EM TESTE): uma linha
+ * fina de ponta a ponta com um "degrau" no meio, que desce com cantos
+ * arredondados e volta, como uma aba.
+ *
+ * Feito com três caixas de borda (esquerda, meio, direita) em vez de um SVG
+ * esticado: assim a espessura e o raio dos cantos ficam iguais em qualquer
+ * largura de tela. Só decoração: escondido do leitor de tela.
+ */
+interface Props {
+  class?: string;
+}
+const { class: className } = Astro.props;
+---
+
+<div class:list={['notch', className]} aria-hidden="true">
+  <span class="notch__side notch__side--left"></span>
+  <span class="notch__mid"></span>
+  <span class="notch__side notch__side--right"></span>
+</div>
+
+<style>
+  .notch {
+    --notch-line: 1.5px;
+    --notch-color: var(--color-grid-line);
+    --notch-w: clamp(150px, 21vw, 300px);
+    --notch-depth: clamp(12px, 1.2vw, 18px);
+    --notch-radius: clamp(8px, 0.8vw, 12px);
+
+    display: flex;
+    width: 100%;
+    height: calc(var(--notch-depth) + var(--notch-line));
+    pointer-events: none;
+  }
+
+  .notch__side {
+    flex: 1;
+    height: 100%;
+    border-top: var(--notch-line) solid var(--notch-color);
+  }
+
+  /* Cada lado dobra para baixo no ponto do degrau, com o canto arredondado. */
+  .notch__side--left {
+    border-right: var(--notch-line) solid var(--notch-color);
+    border-top-right-radius: var(--notch-radius);
+  }
+
+  .notch__side--right {
+    border-left: var(--notch-line) solid var(--notch-color);
+    border-top-left-radius: var(--notch-radius);
+  }
+
+  .notch__mid {
+    flex: 0 0 var(--notch-w);
+    border-bottom: var(--notch-line) solid var(--notch-color);
+  }
+</style>

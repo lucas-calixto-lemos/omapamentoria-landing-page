@@ -25,9 +25,7 @@ export const ACTIONS = {
 
   // ---- Navegação
   navHome: { kind: 'section', id: SECTION_IDS.inicio }, // logo
-  // "O que é": a seção está fora da página por enquanto. Ao voltar, use
-  // { kind: 'section', id: SECTION_IDS.oQueE }.
-  navWhatIs: PENDING, //      "O que é"
+  navWhatIs: { kind: 'section', id: SECTION_IDS.oQueE }, // "O que é" (Cursinho ≠ Mentoria)
   navHowItWorks: PENDING, //  "Como funciona"    ← PENDENTE (seção ainda não existe)
   navPlatform: PENDING, //    "Plataforma"       ← PENDENTE
   navResults: PENDING, //     "Resultados"       ← PENDENTE

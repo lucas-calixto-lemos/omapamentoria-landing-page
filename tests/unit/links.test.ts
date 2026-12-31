@@ -48,7 +48,6 @@ describe('destinos dos botões (config/links.ts)', () => {
         'navPlatform',
         'navResults',
         'navStudentArea',
-        'navWhatIs',
       ].sort(),
     );
   });

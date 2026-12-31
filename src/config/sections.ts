@@ -23,7 +23,7 @@ export type SectionId = (typeof SECTION_IDS)[keyof typeof SECTION_IDS];
 export const BUILT_SECTIONS: readonly SectionId[] = [
   SECTION_IDS.inicio,
   SECTION_IDS.aprovados,
+  SECTION_IDS.oQueE, // Cursinho ≠ Mentoria (sections/cursinho-mentoria)
   // Fora da página por enquanto (ver index.astro):
-  // SECTION_IDS.oQueE,
   // SECTION_IDS.video,
 ];

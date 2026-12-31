@@ -7,6 +7,8 @@
 export interface TextPart {
   text: string;
   accent?: boolean;
+  /** Sinal no meio de um título (ex.: o "≠"), com estilo próprio. */
+  sign?: boolean;
 }
 
 export const CONTENT = {
@@ -61,6 +63,53 @@ export const CONTENT = {
   approved: {
     title: 'Nossos aprovados',
     stripLabel: 'Aprovados da mentoria',
+  },
+
+  // Seção "O que é" (2026-12-31): contraposição cursinho × mentoria, texto
+  // do design do cliente. Os trechos com accent ficam em azul e negrito.
+  compare: {
+    title: [
+      { text: 'Cursinho ' },
+      { text: '≠', sign: true },
+      { text: ' Mentoria', accent: true },
+    ] satisfies TextPart[],
+    // O "≠" é lido como "diferente de" pelo leitor de tela.
+    titleLabel: 'Cursinho é diferente de mentoria',
+    pause: 'Pausar animações',
+    play: 'Reproduzir animações',
+    columns: [
+      {
+        key: 'cursinho',
+        name: 'Cursinho',
+        text: [
+          { text: 'O cursinho ' },
+          { text: 'ensina o conteúdo', accent: true },
+          { text: '. Você assiste às aulas, recebe o material e segue um cronograma ' },
+          { text: 'feito para a turma toda', accent: true },
+          {
+            text: '. Depois da aula, é com você: decidir o que revisar, entender por que errou e encaixar tudo na sua semana.',
+          },
+        ] satisfies TextPart[],
+        videoLabel:
+          'Animação: um estudante numa sala de cursinho, entre muitos alunos, assistindo à aula no quadro.',
+      },
+      {
+        key: 'mentoria',
+        name: 'Mentoria',
+        text: [
+          { text: 'A mentoria ' },
+          { text: 'acompanha você', accent: true },
+          {
+            text: '. Alguém que já passou pela prova olha para os seus resultados e ajuda a decidir o próximo passo. No MAPA, são ',
+          },
+          { text: 'dois mentores aprovados em Medicina', accent: true },
+          {
+            text: ': um cuida do planejamento, o outro, dos simulados. Toda semana você se reúne com um deles, online, e ajusta a rota até o dia da prova.',
+          },
+        ] satisfies TextPart[],
+        videoLabel: 'Animação: um estudante estudando em casa, numa chamada de vídeo com o seu mentor.',
+      },
+    ],
   },
 
   whatIs: {
