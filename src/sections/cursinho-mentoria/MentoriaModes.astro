@@ -1,0 +1,561 @@
+---
+/**
+ * Seção "O que é", 2ª versão (2026-12-31, design do cliente): fundo azul do
+ * MAPA, divisor com degrau no topo e um toggle Mentoria | Cursinho.
+ *
+ * O modo aberto é um retângulo branco que vai até a lateral da tela (texto +
+ * animação em loop); o outro fica como uma coluna estreita, com margem, e a
+ * cena final dele em miniatura embaixo. Ao trocar: o aberto sai da lateral,
+ * ganha a margem e encolhe até virar coluna, enquanto a coluna cresce e
+ * avança até a lateral oposta. Mentoria fica à esquerda e abre primeiro.
+ *
+ * Como a troca fica fluida e sem "tremida":
+ * - só mudam a largura dos painéis e a margem do painel da esquerda (CSS,
+ *   pelo data-mode). A soma das larguras é constante, então o conjunto só
+ *   desliza; a margem anda um pouco antes da largura ("primeiro sai da
+ *   lateral, depois encolhe");
+ * - o conteúdo de cada painel tem a largura do painel ABERTO o tempo todo
+ *   (não se reorganiza durante a animação): o painel só recorta. O conteúdo
+ *   que sai some rápido; o que entra aparece quando o painel já abriu.
+ *
+ * Raio dos cantos maior que o do resto do site, só aqui (pedido do cliente;
+ * talvez vire o padrão depois).
+ *
+ * A 1ª versão (duas colunas lado a lado) está em CursinhoMentoria.astro,
+ * guardada, fora da página.
+ */
+import type { ImageMetadata } from 'astro';
+import { getImage } from 'astro:assets';
+import NotchDivider from '../../components/NotchDivider.astro';
+import Section from '../../components/Section.astro';
+import cursinhoEnd from '../../assets/cursinho-mentoria/cursinho-end.png';
+import cursinhoStart from '../../assets/cursinho-mentoria/cursinho-start.png';
+import cursinhoSmAv1 from '../../assets/cursinho-mentoria/cursinho-sm.av1.mp4?url';
+import cursinhoSmH264 from '../../assets/cursinho-mentoria/cursinho-sm.h264.mp4?url';
+import cursinhoAv1 from '../../assets/cursinho-mentoria/cursinho.av1.mp4?url';
+import cursinhoH264 from '../../assets/cursinho-mentoria/cursinho.h264.mp4?url';
+import mentoriaEnd from '../../assets/cursinho-mentoria/mentoria-end.png';
+import mentoriaStart from '../../assets/cursinho-mentoria/mentoria-start.png';
+import mentoriaSmAv1 from '../../assets/cursinho-mentoria/mentoria-sm.av1.mp4?url';
+import mentoriaSmH264 from '../../assets/cursinho-mentoria/mentoria-sm.h264.mp4?url';
+import mentoriaAv1 from '../../assets/cursinho-mentoria/mentoria.av1.mp4?url';
+import mentoriaH264 from '../../assets/cursinho-mentoria/mentoria.h264.mp4?url';
+import { CONTENT } from '../../config/content';
+import { SECTION_IDS } from '../../config/sections';
+
+const { compare } = CONTENT;
+const SMALL = '(max-width: 767px)';
+const still = (src: ImageMetadata, width: number) => getImage({ src, width, format: 'webp', quality: 80 });
+
+const media = {
+  mentoria: {
+    av1: mentoriaAv1,
+    h264: mentoriaH264,
+    smAv1: mentoriaSmAv1,
+    smH264: mentoriaSmH264,
+    start: await still(mentoriaStart, 1120),
+    end: await still(mentoriaEnd, 1120),
+    mini: await still(mentoriaEnd, 280),
+  },
+  cursinho: {
+    av1: cursinhoAv1,
+    h264: cursinhoH264,
+    smAv1: cursinhoSmAv1,
+    smH264: cursinhoSmH264,
+    start: await still(cursinhoStart, 1120),
+    end: await still(cursinhoEnd, 1120),
+    mini: await still(cursinhoEnd, 280),
+  },
+};
+
+// Ordem na tela: Mentoria à esquerda (abre primeiro), Cursinho à direita.
+const ORDER = ['mentoria', 'cursinho'] as const;
+const modes = ORDER.map((key) => {
+  const col = compare.columns.find((c) => c.key === key);
+  if (!col) throw new Error(`Texto do modo "${key}" não encontrado em config/content.ts`);
+  return { ...col, m: media[key] };
+});
+const INITIAL = 'mentoria';
+---
+
+<Section id={SECTION_IDS.oQueE} class="modes">
+  <NotchDivider class="modes__divider" variant="fill" />
+  <div class="modes__wrap" data-modes data-mode={INITIAL}>
+    <h2 class="visually-hidden">{compare.titleLabel}</h2>
+
+    <div class="modes__switch-row">
+      <div class="modes__switch" role="tablist" aria-label={compare.modesLabel}>
+        <span class="modes__thumb" data-modes-thumb aria-hidden="true"></span>
+        {modes.map((mode) => (
+          <button
+            class="modes__tab"
+            type="button"
+            role="tab"
+            id={`modo-${mode.key}`}
+            aria-controls={`painel-${mode.key}`}
+            aria-selected={mode.key === INITIAL ? 'true' : 'false'}
+            tabindex={mode.key === INITIAL ? 0 : -1}
+            data-mode={mode.key}
+          >
+            <span class="modes__label">{mode.name}</span>
+          </button>
+        ))}
+      </div>
+    </div>
+
+    <div class="modes__stage">
+      {modes.map((mode) => (
+        <div
+          class:list={['modes__panel', `modes__panel--${mode.key}`]}
+          id={`painel-${mode.key}`}
+          role="tabpanel"
+          aria-labelledby={`modo-${mode.key}`}
+          data-open={mode.key === INITIAL ? '' : undefined}
+        >
+          <div class="modes__content" data-mode-content inert={mode.key !== INITIAL}>
+            <div class="modes__text-box">
+              <p class="modes__text" data-tidy>
+                {mode.text.map((part) => (part.accent ? <strong>{part.text}</strong> : part.text))}
+              </p>
+            </div>
+            <video
+              class="modes__media"
+              data-loop-video
+              data-poster-end={mode.m.end.src}
+              muted
+              playsinline
+              preload="none"
+              poster={mode.m.start.src}
+              width="1120"
+              height="700"
+              disablepictureinpicture
+              aria-label={mode.videoLabel}
+            >
+              <source src={mode.m.smAv1} type='video/mp4; codecs="av01.0.04M.08"' media={SMALL} />
+              <source src={mode.m.smH264} type="video/mp4" media={SMALL} />
+              <source src={mode.m.av1} type='video/mp4; codecs="av01.0.05M.08"' />
+              <source src={mode.m.h264} type="video/mp4" />
+            </video>
+          </div>
+          {/* Coluna fechada: a cena final em miniatura (desktop) ou o nome
+           * na vertical (celular, onde a coluna é estreita demais). */}
+          <img
+            class="modes__mini"
+            src={mode.m.mini.src}
+            width={280}
+            height={175}
+            alt=""
+            loading="lazy"
+            decoding="async"
+          />
+          <span class="modes__vlabel" aria-hidden="true">
+            {mode.name}
+          </span>
+        </div>
+      ))}
+    </div>
+
+    <button
+      class="modes__pause"
+      type="button"
+      data-loop-toggle
+      data-state="paused"
+      data-label-play={compare.play}
+      data-label-pause={compare.pause}
+      aria-label={compare.play}
+    >
+      <svg class="modes__icon modes__icon--pause" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+        <path d="M8 5v14M16 5v14"></path>
+      </svg>
+      <svg class="modes__icon modes__icon--play" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+        <path d="M8 5.5v13l10-6.5z"></path>
+      </svg>
+    </button>
+  </div>
+</Section>
+
+<script>
+  import { initTidyRag } from '../../lib/tidy-rag';
+  import { initModes } from './modes';
+
+  const root = document.querySelector<HTMLElement>('[data-modes]');
+  if (root) {
+    initModes(root);
+    initTidyRag(root.querySelectorAll<HTMLElement>('[data-tidy]'));
+  }
+</script>
+
+<style>
+  .modes {
+    z-index: var(--z-section);
+    padding-bottom: clamp(48px, 6vw, 96px);
+    background: var(--color-blue);
+  }
+
+  /* Versão com grade: o azul cobre as linhas (como as faixas coloridas da
+   * referência); elas seguem na seção seguinte. */
+  :global(html[data-grid]) .modes {
+    background-image: none;
+  }
+
+  .modes__wrap {
+    /* Medidas da troca de modo. */
+    --m: var(--page-pad);
+    --col: clamp(84px, 8.5vw, 128px);
+    --gap: clamp(14px, 1.8vw, 28px);
+    --r: clamp(20px, 2.4vw, 34px);
+    --h: clamp(360px, 32vw, 500px);
+    --inner: clamp(24px, 4vw, 72px);
+    /* Largura do painel aberto: tela + o raio escondido além da borda − a
+     * margem e a coluna do outro lado. cqw = largura do palco. */
+    --wide: calc(100cqw + var(--r) - var(--m) - var(--gap) - var(--col));
+    --ease-panel: cubic-bezier(0.65, 0, 0.35, 1);
+    --ease-edge: cubic-bezier(0.32, 0.72, 0, 1);
+    --dur-panel: 820ms;
+
+    padding-top: clamp(20px, 2.6vw, 40px);
+  }
+
+  /* ---------- Toggle */
+  .modes__switch-row {
+    display: flex;
+    justify-content: center;
+  }
+
+  .modes__switch {
+    position: relative;
+    display: inline-flex;
+    padding: 4px;
+    border-radius: 999px;
+    background: #e4e7ec;
+  }
+
+  .modes__thumb {
+    position: absolute;
+    top: 4px;
+    bottom: 4px;
+    left: 4px;
+    border-radius: 999px;
+    background: var(--color-white);
+    box-shadow:
+      0 1px 2px rgb(0 30 80 / 0.12),
+      0 4px 14px rgb(0 30 80 / 0.12);
+    opacity: 0;
+    will-change: left, width, transform;
+  }
+
+  [data-ready] .modes__thumb {
+    opacity: 1;
+  }
+
+  .modes__tab {
+    position: relative;
+    z-index: 1;
+    padding: 9px 20px;
+    border: 0;
+    border-radius: 999px;
+    background: transparent;
+    color: #5b6170;
+    font-size: clamp(15px, 1.15vw, 18px);
+    font-weight: var(--fw-semibold);
+    line-height: 1.2;
+    cursor: pointer;
+    transition: color 380ms var(--ease-edge);
+  }
+
+  /* Sem JS a pílula não aparece: o próprio botão ativo fica branco. */
+  .modes__wrap:not([data-ready]) .modes__tab[aria-selected='true'] {
+    background: var(--color-white);
+  }
+
+  .modes__tab[aria-selected='true'] {
+    color: var(--color-blue);
+    cursor: default;
+  }
+
+  /* O rótulo de fora fica um pouco menor (como no design) e cresce ao entrar. */
+  .modes__label {
+    display: inline-block;
+    transform: scale(0.88);
+    transition: transform 520ms var(--ease-edge);
+  }
+
+  .modes__tab[aria-selected='true'] .modes__label {
+    transform: scale(1);
+  }
+
+  .modes__tab:focus-visible {
+    outline: 2px solid var(--color-white);
+    outline-offset: 3px;
+  }
+
+  /* ---------- Palco e painéis */
+  .modes__stage {
+    display: flex;
+    gap: var(--gap);
+    height: var(--h);
+    margin-top: clamp(24px, 3vw, 44px);
+    overflow: clip;
+    container-type: inline-size;
+  }
+
+  .modes__panel {
+    position: relative;
+    flex: none;
+    height: 100%;
+    overflow: hidden;
+    border-radius: var(--r);
+    background: var(--color-white);
+    transition:
+      width var(--dur-panel) var(--ease-panel) 60ms,
+      margin var(--dur-panel) var(--ease-edge);
+  }
+
+  .modes__panel:not([data-open]) {
+    cursor: pointer;
+  }
+
+  /* Mentoria aberta: ela vai até a borda esquerda (o raio fica além da
+   * tela); Cursinho é a coluna com margem à direita. */
+  [data-mode='mentoria'] .modes__panel--mentoria {
+    width: var(--wide);
+    margin-left: calc(-1 * var(--r));
+  }
+
+  [data-mode='mentoria'] .modes__panel--cursinho {
+    width: var(--col);
+  }
+
+  /* Cursinho aberto: Mentoria ganha a margem e vira coluna; Cursinho vai
+   * até a borda direita (cortada pelo palco). */
+  [data-mode='cursinho'] .modes__panel--mentoria {
+    width: var(--col);
+    margin-left: var(--m);
+  }
+
+  [data-mode='cursinho'] .modes__panel--cursinho {
+    width: var(--wide);
+  }
+
+  /* ---------- Conteúdo do painel aberto (largura fixa = painel aberto) */
+  .modes__content {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    display: grid;
+    grid-template-columns: minmax(0, 0.8fr) minmax(0, 1fr);
+    gap: var(--inner);
+    align-items: center;
+    width: var(--wide);
+    padding-block: clamp(20px, 2.4vw, 40px);
+    opacity: 0;
+    transform: translateY(6px);
+    transition:
+      opacity 220ms ease-out,
+      transform 220ms ease-out;
+  }
+
+  .modes__panel--mentoria .modes__content {
+    left: 0;
+    padding-inline: calc(var(--r) + var(--inner)) var(--inner);
+  }
+
+  .modes__panel--cursinho .modes__content {
+    right: 0;
+    padding-inline: var(--inner) calc(var(--r) + var(--inner));
+  }
+
+  .modes__panel[data-open] .modes__content {
+    opacity: 1;
+    transform: none;
+    transition:
+      opacity 520ms var(--ease-edge) 420ms,
+      transform 620ms var(--ease-edge) 420ms;
+  }
+
+  .modes__text-box {
+    display: flex;
+    justify-content: center;
+    min-width: 0;
+  }
+
+  .modes__text {
+    max-width: 100%;
+    color: var(--color-ink-soft);
+    font-size: clamp(17px, 1.45vw, 22px);
+    font-weight: var(--fw-text);
+    line-height: 1.42;
+    text-wrap: pretty;
+  }
+
+  .modes__text strong {
+    color: var(--color-blue);
+    font-weight: var(--fw-bold);
+  }
+
+  /* Sem moldura: bordas esfumadas e multiply sobre o branco do painel. */
+  .modes__media {
+    width: 100%;
+    height: auto;
+    max-height: 100%;
+    object-fit: contain;
+    mix-blend-mode: multiply;
+    mask-image:
+      linear-gradient(90deg, transparent, #000 6%, #000 94%, transparent),
+      linear-gradient(180deg, transparent, #000 6%, #000 94%, transparent);
+    mask-composite: intersect;
+    transition: opacity var(--loop-fade, 0.6s) ease-in-out;
+  }
+
+  [data-loop-out] .modes__media {
+    opacity: 0;
+  }
+
+  /* ---------- Coluna fechada */
+  .modes__mini {
+    position: absolute;
+    right: 8px;
+    bottom: 12px;
+    left: 8px;
+    width: calc(100% - 16px);
+    max-width: none;
+    height: auto;
+    mix-blend-mode: multiply;
+    opacity: 0;
+    transition: opacity 200ms ease-out;
+    pointer-events: none;
+  }
+
+  .modes__panel:not([data-open]) .modes__mini {
+    opacity: 1;
+    transition: opacity 480ms var(--ease-edge) 520ms;
+  }
+
+  /* A miniatura acompanha a borda de dentro da coluna (a que fica à vista). */
+  .modes__panel--mentoria .modes__mini {
+    right: auto;
+    width: calc(var(--col) - 16px);
+  }
+
+  .modes__panel--cursinho .modes__mini {
+    left: 8px;
+    width: calc(var(--col) - 16px);
+  }
+
+  .modes__vlabel {
+    display: none;
+  }
+
+  /* ---------- Pausa (WCAG 2.2.2) */
+  .modes__pause {
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    margin: clamp(14px, 1.6vw, 24px) auto 0;
+    padding: 0;
+    border: 1px solid rgb(255 255 255 / 0.45);
+    border-radius: 50%;
+    background: transparent;
+    color: var(--color-white);
+    cursor: pointer;
+    transition:
+      background-color 200ms,
+      border-color 200ms;
+  }
+
+  .modes__pause:hover,
+  .modes__pause:focus-visible {
+    border-color: var(--color-white);
+    background: rgb(255 255 255 / 0.14);
+  }
+
+  .modes__pause:focus-visible {
+    outline-color: var(--color-white);
+  }
+
+  .modes__icon {
+    grid-area: 1 / 1;
+    width: 16px;
+    height: 16px;
+    stroke: currentColor;
+    stroke-width: 2.6;
+    stroke-linecap: round;
+    fill: none;
+  }
+
+  .modes__icon--play {
+    fill: currentColor;
+    stroke-width: 1;
+  }
+
+  .modes__pause[data-state='playing'] .modes__icon--play,
+  .modes__pause[data-state='paused'] .modes__icon--pause {
+    visibility: hidden;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .modes__panel,
+    .modes__label,
+    .modes__media {
+      transition: none;
+    }
+  }
+
+  /* ---------- Celular: coluna estreita com o nome na vertical; no painel
+   * aberto, texto em cima e animação embaixo. */
+  @media (max-width: 767px) {
+    .modes__wrap {
+      --m: 16px;
+      --col: 44px;
+      --gap: 10px;
+      --r: 20px;
+      --h: clamp(500px, 138vw, 640px);
+      --inner: 20px;
+    }
+
+    .modes__content {
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-rows: auto minmax(0, 1fr);
+      align-items: start;
+      padding-block: 28px 16px;
+    }
+
+    .modes__media {
+      align-self: center;
+    }
+
+    .modes__mini {
+      display: none;
+    }
+
+    .modes__vlabel {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      display: grid;
+      place-items: center;
+      width: var(--col);
+      color: var(--color-blue);
+      font-size: 15px;
+      font-weight: var(--fw-semibold);
+      writing-mode: vertical-rl;
+      opacity: 0;
+      transition: opacity 200ms ease-out;
+    }
+
+    .modes__panel--mentoria .modes__vlabel {
+      left: 0;
+      transform: rotate(180deg);
+    }
+
+    .modes__panel--cursinho .modes__vlabel {
+      left: 0;
+    }
+
+    .modes__panel:not([data-open]) .modes__vlabel {
+      opacity: 1;
+      transition: opacity 480ms var(--ease-edge) 520ms;
+    }
+  }
+</style>

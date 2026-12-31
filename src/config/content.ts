@@ -75,6 +75,7 @@ export const CONTENT = {
     ] satisfies TextPart[],
     // O "≠" é lido como "diferente de" pelo leitor de tela.
     titleLabel: 'Cursinho é diferente de mentoria',
+    modesLabel: 'Comparar: mentoria ou cursinho',
     pause: 'Pausar animações',
     play: 'Reproduzir animações',
     columns: [

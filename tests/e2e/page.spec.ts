@@ -604,70 +604,111 @@ test.describe('celular', () => {
   });
 });
 
-test.describe('Cursinho ≠ Mentoria', () => {
-  const videos = (page: Page) =>
-    page.evaluate(() =>
-      [...document.querySelectorAll<HTMLVideoElement>('[data-loop-video]')].map((v) => ({
-        t: v.currentTime,
-        paused: v.paused,
-      })),
-    );
-
-  test('as duas animações tocam juntas, sem moldura, e recomeçam juntas com fade', async ({ page }) => {
-    const errors = trackErrors(page);
-    await page.goto('/');
-    await page.locator('[data-compare]').scrollIntoViewIfNeeded();
-    await expect.poll(async () => (await videos(page)).every((v) => !v.paused && v.t > 0.3)).toBe(true);
-    const [a, b] = await videos(page);
-    expect(Math.abs(a!.t - b!.t)).toBeLessThan(0.15);
-
-    // Sem moldura: sem borda, sem sombra, bordas esfumadas e multiply.
-    const look = await page.evaluate(() => {
-      const css = getComputedStyle(document.querySelector('[data-loop-video]')!);
+test.describe('O que é: Mentoria | Cursinho', () => {
+  const state = (page: Page) =>
+    page.evaluate(() => {
+      const box = (sel: string) => document.querySelector(sel)!.getBoundingClientRect();
+      const vid = (key: string) =>
+        document.querySelector<HTMLVideoElement>(`#painel-${key} [data-loop-video]`)!;
       return {
-        border: css.borderTopWidth,
-        shadow: css.boxShadow,
-        blend: css.mixBlendMode,
-        mask: css.maskImage,
+        mode: document.querySelector<HTMLElement>('[data-modes]')!.dataset['mode'],
+        vw: document.documentElement.clientWidth,
+        mentoria: { x: box('#painel-mentoria').left, w: box('#painel-mentoria').width },
+        cursinho: { x: box('#painel-cursinho').left, right: box('#painel-cursinho').right },
+        playing: { mentoria: !vid('mentoria').paused, cursinho: !vid('cursinho').paused },
+        t: { mentoria: vid('mentoria').currentTime, cursinho: vid('cursinho').currentTime },
+        inert: {
+          mentoria: document.querySelector('#painel-mentoria [data-mode-content]')!.hasAttribute('inert'),
+          cursinho: document.querySelector('#painel-cursinho [data-mode-content]')!.hasAttribute('inert'),
+        },
       };
     });
-    expect(look).toMatchObject({ border: '0px', shadow: 'none', blend: 'multiply' });
-    expect(look.mask).toContain('linear-gradient');
 
-    // Leva as duas para perto do fim: some (fade) e recomeçam do início, juntas.
-    await page.evaluate(() =>
-      document.querySelectorAll<HTMLVideoElement>('[data-loop-video]').forEach((v) => {
-        v.currentTime = v.duration - 0.4;
-      }),
-    );
-    await expect(page.locator('[data-compare]')).toHaveAttribute('data-loop-out', '');
-    await expect.poll(async () => (await videos(page)).every((v) => !v.paused && v.t < 2)).toBe(true);
-    await expect(page.locator('[data-compare]')).not.toHaveAttribute('data-loop-out');
-    const [c, d] = await videos(page);
-    expect(Math.abs(c!.t - d!.t)).toBeLessThan(0.15);
+  test('abre em Mentoria até a borda; Cursinho troca, cresce até a outra borda e toca do início', async ({
+    page,
+  }) => {
+    const errors = trackErrors(page);
+    await page.goto('/');
+    await page.locator('[data-modes]').scrollIntoViewIfNeeded();
+    await expect.poll(async () => (await state(page)).playing.mentoria).toBe(true);
+    const a = await state(page);
+    expect(a.mode).toBe('mentoria');
+    expect(a.mentoria.x).toBeLessThan(0); // além da borda esquerda (cantos escondidos)
+    expect(a.cursinho.right).toBeLessThan(a.vw); // coluna com margem
+    expect(a.playing.cursinho).toBe(false);
+    expect(a.inert).toEqual({ mentoria: false, cursinho: true });
+    await expect(page.locator('#modo-mentoria')).toHaveAttribute('aria-selected', 'true');
+
+    await page.click('#modo-cursinho');
+    await expect(page.locator('#modo-cursinho')).toHaveAttribute('aria-selected', 'true');
+    await page.waitForTimeout(1100); // fim da troca (820 ms + atraso)
+    const b = await state(page);
+    expect(b.mode).toBe('cursinho');
+    expect(b.mentoria.x).toBeGreaterThan(0); // ganhou a margem
+    expect(b.mentoria.w).toBeLessThan(160); // virou coluna
+    expect(b.cursinho.right).toBeGreaterThan(b.vw); // até a borda direita
+    expect(b.playing).toEqual({ mentoria: false, cursinho: true });
+    expect(b.t.cursinho).toBeLessThan(2); // começou do início
+    expect(b.inert).toEqual({ mentoria: true, cursinho: false });
+
+    // Teclado: seta para a esquerda volta para Mentoria e leva o foco.
+    await page.locator('#modo-cursinho').press('ArrowLeft');
+    await expect(page.locator('#modo-mentoria')).toBeFocused();
+    await expect.poll(async () => (await state(page)).mode).toBe('mentoria');
     expect(errors).toEqual([]);
   });
 
-  test('botão pausa e retoma as duas; "O que é" na barra leva à seção', async ({ page }) => {
+  test('loop: perto do fim some num fade e recomeça do início', async ({ page }) => {
+    await page.goto('/');
+    await page.locator('[data-modes]').scrollIntoViewIfNeeded();
+    await expect.poll(async () => (await state(page)).t.mentoria).toBeGreaterThan(0.3);
+    await page.evaluate(() => {
+      const v = document.querySelector<HTMLVideoElement>('#painel-mentoria [data-loop-video]')!;
+      v.currentTime = v.duration - 0.4;
+    });
+    await expect(page.locator('#painel-mentoria')).toHaveAttribute('data-loop-out', '');
+    await expect
+      .poll(async () => {
+        const s = await state(page);
+        return s.playing.mentoria && s.t.mentoria < 2;
+      })
+      .toBe(true);
+    await expect(page.locator('#painel-mentoria')).not.toHaveAttribute('data-loop-out');
+  });
+
+  test('pausa e retoma; texto "quadradinho" cabe na caixa; "O que é" na barra leva à seção', async ({
+    page,
+  }) => {
     await page.goto('/');
     const toggle = page.locator('[data-loop-toggle]');
     await toggle.scrollIntoViewIfNeeded();
     await expect(toggle).toHaveAttribute('data-state', 'playing');
     await toggle.click();
     await expect(toggle).toHaveAttribute('data-state', 'paused');
-    expect((await videos(page)).every((v) => v.paused)).toBe(true);
+    expect((await state(page)).playing.mentoria).toBe(false);
     await toggle.click();
-    await expect.poll(async () => (await videos(page)).every((v) => !v.paused)).toBe(true);
+    await expect.poll(async () => (await state(page)).playing.mentoria).toBe(true);
+
+    const fit = await page.evaluate(() =>
+      [...document.querySelectorAll<HTMLElement>('[data-tidy]')].map((p) => ({
+        set: p.style.width !== '',
+        fits: p.offsetWidth <= p.parentElement!.clientWidth,
+      })),
+    );
+    expect(fit).toEqual([
+      { set: true, fits: true },
+      { set: true, fits: true },
+    ]);
     await expect(page.locator('a[href$="#o-que-e"]', { hasText: 'O que é' }).first()).toBeAttached();
   });
 
-  test('reduzir movimento: não tocam sozinhas e mostram a cena final', async ({ browser }) => {
+  test('reduzir movimento: não toca sozinho e mostra a cena final', async ({ browser }) => {
     const ctx = await browser.newContext({ reducedMotion: 'reduce' });
     const page = await ctx.newPage();
     await page.goto('/');
-    await page.locator('[data-compare]').scrollIntoViewIfNeeded();
+    await page.locator('[data-modes]').scrollIntoViewIfNeeded();
     await page.waitForTimeout(600);
-    expect((await videos(page)).every((v) => v.paused)).toBe(true);
+    expect((await state(page)).playing).toEqual({ mentoria: false, cursinho: false });
     const posters = await page.evaluate(() =>
       [...document.querySelectorAll<HTMLVideoElement>('[data-loop-video]')].map((v) =>
         v.poster.endsWith(v.dataset['posterEnd']!),
