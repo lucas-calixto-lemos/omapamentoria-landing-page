@@ -78,31 +78,26 @@ test.describe('geral', () => {
     else await expect(page.locator('html')).not.toHaveAttribute('data-grid');
   });
 
-  test('duas versões: com grade (vidro na corrente) e sem grade (intacta)', async ({ page }) => {
+  test('duas versões: com grade (sem vidro, sem pontas esmaecidas) e sem grade (intacta)', async ({
+    page,
+  }) => {
     await page.goto('/');
     const look = () =>
-      page.evaluate(() => {
-        const css = (s: string, p = '') => getComputedStyle(document.querySelector(s)!, p || null);
-        return {
-          // Faixa azul até a borda e vidro no Hero: desligados (HERO_BLEED).
-          heroBleed: document.querySelectorAll('.hero__bleed, .hero__glass').length,
-          cardsGlass: css('.approved__glass').display,
-          blur: css('.approved__glass', '::before').backdropFilter,
-          pointer: css('.approved__glass').pointerEvents,
-          mask: css('.approved__strip').maskImage,
-        };
-      });
+      page.evaluate(() => ({
+        // Vidro no Hero (HERO_BLEED) e na corrente (STRIP_GLASS): desligados.
+        glass: document.querySelectorAll('.hero__bleed, .hero__glass, .approved__glass').length,
+        mask: getComputedStyle(document.querySelector('.approved__strip')!).maskImage,
+        lines: getComputedStyle(document.body).backgroundImage,
+      }));
     await page.evaluate(() => document.documentElement.setAttribute('data-grid', ''));
     const on = await look();
-    expect(on.heroBleed).toBe(0);
-    expect(on.cardsGlass).toBe('block');
-    expect(on.blur).toContain('blur');
-    expect(on.pointer).toBe('none'); // o hover dos cards passa pelo vidro
+    expect(on.glass).toBe(0);
     expect(on.mask).toBe('none');
+    expect(on.lines).toContain('linear-gradient'); // a grade continua
     await page.evaluate(() => document.documentElement.removeAttribute('data-grid'));
     const off = await look();
-    expect(off.cardsGlass).toBe('none');
     expect(off.mask).toContain('linear-gradient'); // pontas esmaecidas de volta
+    expect(off.lines).toBe('none');
   });
 
   test('grade: linhas verticais nas bordas do painel do Hero, sem cobrir nada', async ({ page }) => {
