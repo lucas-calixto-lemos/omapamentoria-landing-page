@@ -1,0 +1,460 @@
+---
+/**
+ * Seção "O que é", 3ª versão (2026-12-31, print do cliente): fundo branco,
+ * título "Cursinho ≠ Mentoria", o nome do modo sobre o texto, o vídeo do modo
+ * aberto no meio e o do outro em miniatura no canto de baixo; o toggle
+ * Mentoria | Cursinho embaixo, no centro. Mentoria abre primeiro.
+ *
+ * Pedidos do cliente nesta versão: sem o divisor, sem a borda esfumada nos
+ * vídeos (corte seco) e loop direto, sem fade. A troca continua fluida: o
+ * vídeo grande encolhe até o canto enquanto a miniatura cresce até o lugar
+ * dele (swap.ts + CSS), os textos trocam com um fade curto e a pílula do
+ * toggle estica e assenta (pill.ts).
+ *
+ * Por que transform (e não largura/posição): só o compositor trabalha, sem
+ * recalcular o layout a cada quadro; a animação fica lisa mesmo com o vídeo
+ * tocando. As contas do canto estão no CSS (--a, --b).
+ *
+ * Guardadas, fora da página: a 2ª versão (fundo azul, painéis que trocam de
+ * largura; MentoriaModes.astro) e a 1ª (duas colunas; CursinhoMentoria.astro).
+ */
+import type { ImageMetadata } from 'astro';
+import { getImage } from 'astro:assets';
+import Section from '../../components/Section.astro';
+import cursinhoEnd from '../../assets/cursinho-mentoria/cursinho-end.png';
+import cursinhoSmAv1 from '../../assets/cursinho-mentoria/cursinho-sm.av1.mp4?url';
+import cursinhoSmH264 from '../../assets/cursinho-mentoria/cursinho-sm.h264.mp4?url';
+import cursinhoAv1 from '../../assets/cursinho-mentoria/cursinho.av1.mp4?url';
+import cursinhoH264 from '../../assets/cursinho-mentoria/cursinho.h264.mp4?url';
+import mentoriaEnd from '../../assets/cursinho-mentoria/mentoria-end.png';
+import mentoriaSmAv1 from '../../assets/cursinho-mentoria/mentoria-sm.av1.mp4?url';
+import mentoriaSmH264 from '../../assets/cursinho-mentoria/mentoria-sm.h264.mp4?url';
+import mentoriaAv1 from '../../assets/cursinho-mentoria/mentoria.av1.mp4?url';
+import mentoriaH264 from '../../assets/cursinho-mentoria/mentoria.h264.mp4?url';
+import { CONTENT } from '../../config/content';
+import { SECTION_IDS } from '../../config/sections';
+
+const { compare } = CONTENT;
+const SMALL = '(max-width: 767px)';
+const still = (src: ImageMetadata) => getImage({ src, width: 1120, format: 'webp', quality: 80 });
+
+// Capa = cena final: é o que a miniatura mostra antes de o vídeo carregar.
+const media = {
+  mentoria: {
+    av1: mentoriaAv1,
+    h264: mentoriaH264,
+    smAv1: mentoriaSmAv1,
+    smH264: mentoriaSmH264,
+    end: await still(mentoriaEnd),
+  },
+  cursinho: {
+    av1: cursinhoAv1,
+    h264: cursinhoH264,
+    smAv1: cursinhoSmAv1,
+    smH264: cursinhoSmH264,
+    end: await still(cursinhoEnd),
+  },
+};
+
+const ORDER = ['mentoria', 'cursinho'] as const;
+const modes = ORDER.map((key) => {
+  const col = compare.columns.find((c) => c.key === key);
+  if (!col) throw new Error(`Texto do modo "${key}" não encontrado em config/content.ts`);
+  return { ...col, m: media[key] };
+});
+const INITIAL = 'mentoria';
+---
+
+<Section id={SECTION_IDS.oQueE} class="swap">
+  <div class="swap__inner" data-swap data-swap-mini data-mode={INITIAL}>
+    <h2 class="swap__title">
+      <span class="visually-hidden">{compare.titleLabel}</span>
+      <span aria-hidden="true">
+        {compare.title.map((part) => {
+          if (part.accent) return <span class="swap__accent">{part.text}</span>;
+          if (part.sign) return <span class="swap__sign">{part.text}</span>;
+          return part.text;
+        })}
+      </span>
+    </h2>
+
+    <div class="swap__body">
+      <div class="swap__texts">
+        {modes.map((mode) => (
+          <article
+            class="swap__text-box"
+            id={`texto-${mode.key}`}
+            role="tabpanel"
+            aria-labelledby={`modo-${mode.key}`}
+            data-open={mode.key === INITIAL ? '' : undefined}
+            inert={mode.key !== INITIAL}
+          >
+            <h3 class="swap__mode">{mode.name}</h3>
+            <p class="swap__text" data-tidy>
+              {mode.text.map((part) => (part.accent ? <strong>{part.text}</strong> : part.text))}
+            </p>
+          </article>
+        ))}
+      </div>
+
+      <div class="swap__stage">
+        {modes.map((mode) => (
+          <div class="swap__media" data-swap-media data-key={mode.key}>
+            <video
+              class="swap__video"
+              data-swap-video={mode.key}
+              muted
+              loop
+              playsinline
+              preload="none"
+              poster={mode.m.end.src}
+              width="1120"
+              height="700"
+              disablepictureinpicture
+              aria-label={mode.videoLabel}
+            >
+              <source src={mode.m.smAv1} type='video/mp4; codecs="av01.0.04M.08"' media={SMALL} />
+              <source src={mode.m.smH264} type="video/mp4" media={SMALL} />
+              <source src={mode.m.av1} type='video/mp4; codecs="av01.0.05M.08"' />
+              <source src={mode.m.h264} type="video/mp4" />
+            </video>
+          </div>
+        ))}
+      </div>
+    </div>
+
+    <div class="swap__controls">
+      <div class="swap__switch" role="tablist" aria-label={compare.modesLabel}>
+        <span class="swap__thumb" data-modes-thumb aria-hidden="true"></span>
+        {modes.map((mode) => (
+          <button
+            class="swap__tab"
+            type="button"
+            role="tab"
+            id={`modo-${mode.key}`}
+            aria-controls={`texto-${mode.key}`}
+            aria-selected={mode.key === INITIAL ? 'true' : 'false'}
+            tabindex={mode.key === INITIAL ? 0 : -1}
+            data-mode={mode.key}
+          >
+            <span class="swap__label">{mode.name}</span>
+          </button>
+        ))}
+      </div>
+      <button
+        class="swap__pause"
+        type="button"
+        data-loop-toggle
+        data-state="paused"
+        data-label-play={compare.play}
+        data-label-pause={compare.pause}
+        aria-label={compare.play}
+      >
+        <svg class="swap__icon swap__icon--pause" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+          <path d="M8 5v14M16 5v14"></path>
+        </svg>
+        <svg class="swap__icon swap__icon--play" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+          <path d="M8 5.5v13l10-6.5z"></path>
+        </svg>
+      </button>
+    </div>
+  </div>
+</Section>
+
+<script>
+  import { initTidyRag } from '../../lib/tidy-rag';
+  import { initSwap } from './swap';
+
+  const root = document.querySelector<HTMLElement>('[data-swap]');
+  if (root) {
+    initSwap(root);
+    initTidyRag(root.querySelectorAll<HTMLElement>('[data-tidy]'));
+  }
+</script>
+
+<style>
+  .swap {
+    z-index: var(--z-section);
+    padding: clamp(48px, 6vw, 96px) 0 clamp(56px, 7vw, 112px);
+    background: var(--color-white);
+  }
+
+  .swap__inner {
+    /* Vídeo grande = --a da largura do palco; miniatura = --b, no canto de
+     * baixo à direita. */
+    --a: 0.78;
+    --b: 0.17;
+    --ease-swap: cubic-bezier(0.65, 0, 0.35, 1);
+    --ease-soft: cubic-bezier(0.32, 0.72, 0, 1);
+
+    width: var(--hero-panel-wide);
+    margin-inline: auto;
+  }
+
+  /* ---------- Título */
+  .swap__title {
+    color: var(--color-navy);
+    font-size: clamp(34px, 4.4vw, 64px);
+    font-weight: var(--fw-semibold);
+    line-height: 1.1;
+    letter-spacing: -0.025em;
+  }
+
+  .swap__accent {
+    color: var(--color-blue);
+  }
+
+  @supports (background-clip: text) or (-webkit-background-clip: text) {
+    .swap__accent {
+      background: linear-gradient(90deg, var(--color-blue) 10%, var(--color-blue-light) 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+  }
+
+  .swap__sign {
+    margin-inline: 0.04em;
+    font-weight: var(--fw-medium);
+  }
+
+  /* ---------- Texto + vídeo */
+  .swap__body {
+    display: grid;
+    grid-template-columns: minmax(0, 0.42fr) minmax(0, 1fr);
+    gap: clamp(28px, 4vw, 64px);
+    align-items: center;
+    margin-top: clamp(16px, 2vw, 32px);
+  }
+
+  /* Os dois textos ocupam a mesma célula: a altura não muda na troca. */
+  .swap__texts {
+    display: grid;
+    padding-left: clamp(0px, 3vw, 48px);
+  }
+
+  .swap__text-box {
+    grid-area: 1 / 1;
+    min-width: 0;
+    opacity: 0;
+    transform: translateY(8px);
+    transition:
+      opacity 240ms ease-out,
+      transform 240ms ease-out;
+  }
+
+  .swap__text-box[data-open] {
+    opacity: 1;
+    transform: none;
+    transition:
+      opacity 520ms var(--ease-soft) 220ms,
+      transform 620ms var(--ease-soft) 220ms;
+  }
+
+  .swap__mode {
+    color: var(--color-text-muted);
+    font-size: clamp(22px, 2vw, 32px);
+    font-weight: var(--fw-semibold);
+    line-height: 1.2;
+  }
+
+  .swap__text {
+    max-width: 100%;
+    margin-top: clamp(12px, 1.4vw, 22px);
+    color: var(--color-ink-soft);
+    font-size: clamp(16px, 1.3vw, 20px);
+    font-weight: var(--fw-text);
+    line-height: 1.45;
+    text-wrap: pretty;
+  }
+
+  .swap__text strong {
+    color: var(--color-blue);
+    font-weight: var(--fw-bold);
+  }
+
+  /* Palco: da altura do vídeo grande (largura × a × 700/1120). */
+  .swap__stage {
+    position: relative;
+    aspect-ratio: 1120 / 546;
+  }
+
+  /* Cada vídeo tem sempre o tamanho do grande; o pequeno é ele reduzido
+   * (scale = b/a) e levado ao canto. translate em % do próprio vídeo:
+   * x = (1 − b)/a, y = 1 − b/a. */
+  .swap__media {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: calc(var(--a) * 100%);
+    aspect-ratio: 1120 / 700;
+    transform-origin: 0 0;
+    /* O multiply fica aqui, e não no vídeo: o transform faz desta caixa um
+     * grupo isolado, e o vídeo só se misturaria com o que está dentro dela.
+     * Assim, quando os dois se cruzam na troca, um não tampa o outro. */
+    mix-blend-mode: multiply;
+    transition: transform var(--swap-ms, 820ms) var(--ease-swap);
+  }
+
+  .swap__inner[data-mode='mentoria'] .swap__media[data-key='cursinho'],
+  .swap__inner[data-mode='cursinho'] .swap__media[data-key='mentoria'] {
+    z-index: 1;
+    transform: translate(calc((1 - var(--b)) / var(--a) * 100%), calc((1 - var(--b) / var(--a)) * 100%))
+      scale(calc(var(--b) / var(--a)));
+    cursor: pointer;
+  }
+
+  .swap__inner[data-mode='mentoria'] .swap__media[data-key='mentoria'],
+  .swap__inner[data-mode='cursinho'] .swap__media[data-key='cursinho'] {
+    z-index: 2;
+  }
+
+  /* Sem moldura e sem borda esfumada: o branco do vídeo some no branco da
+   * página (multiply, na caixa acima). */
+  .swap__video {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+
+  /* ---------- Toggle + pausa */
+  .swap__controls {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    gap: 12px;
+    align-items: center;
+    margin-top: clamp(20px, 2.6vw, 40px);
+  }
+
+  .swap__switch {
+    position: relative;
+    display: inline-flex;
+    grid-column: 2;
+    padding: 3px;
+    border-radius: var(--button-radius);
+    background: #e4e6ea;
+  }
+
+  .swap__thumb {
+    position: absolute;
+    top: 3px;
+    bottom: 3px;
+    left: 3px;
+    border: 1.5px solid var(--color-blue);
+    border-radius: var(--button-radius);
+    background: var(--color-white);
+    box-shadow: 0 2px 8px rgb(0 60 140 / 0.12);
+    opacity: 0;
+    will-change: left, width, transform;
+  }
+
+  [data-ready] .swap__thumb {
+    opacity: 1;
+  }
+
+  .swap__tab {
+    position: relative;
+    z-index: 1;
+    padding: 8px 20px;
+    border: 0;
+    border-radius: var(--button-radius);
+    background: transparent;
+    color: #4b5160;
+    font-size: clamp(15px, 1.15vw, 18px);
+    font-weight: var(--fw-semibold);
+    line-height: 1.2;
+    cursor: pointer;
+    transition: color 380ms var(--ease-soft);
+  }
+
+  .swap__inner:not([data-ready]) .swap__tab[aria-selected='true'] {
+    box-shadow: inset 0 0 0 1.5px var(--color-blue);
+    background: var(--color-white);
+  }
+
+  .swap__tab[aria-selected='true'] {
+    color: var(--color-blue);
+    cursor: default;
+  }
+
+  .swap__label {
+    display: inline-block;
+    transform: scale(0.88);
+    transition: transform 520ms var(--ease-soft);
+  }
+
+  .swap__tab[aria-selected='true'] .swap__label {
+    transform: scale(1);
+  }
+
+  .swap__pause {
+    display: grid;
+    place-items: center;
+    justify-self: start;
+    width: 36px;
+    height: 36px;
+    padding: 0;
+    border: 1px solid var(--color-grid-line);
+    border-radius: 50%;
+    background: var(--color-white);
+    color: var(--color-text-hint);
+    cursor: pointer;
+    transition:
+      color 200ms,
+      border-color 200ms;
+  }
+
+  .swap__pause:hover,
+  .swap__pause:focus-visible {
+    border-color: var(--color-blue-soft);
+    color: var(--color-blue);
+  }
+
+  .swap__icon {
+    grid-area: 1 / 1;
+    width: 14px;
+    height: 14px;
+    stroke: currentColor;
+    stroke-width: 2.6;
+    stroke-linecap: round;
+    fill: none;
+  }
+
+  .swap__icon--play {
+    fill: currentColor;
+    stroke-width: 1;
+  }
+
+  .swap__pause[data-state='playing'] .swap__icon--play,
+  .swap__pause[data-state='paused'] .swap__icon--pause {
+    visibility: hidden;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .swap__media,
+    .swap__text-box,
+    .swap__label {
+      transition: none;
+    }
+  }
+
+  /* Celular: texto em cima, vídeo (com a miniatura no canto) embaixo. */
+  @media (max-width: 767px) {
+    .swap__inner {
+      --a: 0.8;
+      --b: 0.2;
+    }
+
+    .swap__body {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .swap__texts {
+      padding-left: 0;
+    }
+
+    .swap__stage {
+      aspect-ratio: 1120 / 560;
+    }
+  }
+</style>

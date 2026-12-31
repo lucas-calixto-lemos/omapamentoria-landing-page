@@ -18,6 +18,7 @@
     "test:watch": "vitest",
     "test:e2e": "playwright test",
     "media:video": "node scripts/media/encode-video.mjs",
+    "media:loops": "node scripts/media/encode-loops.mjs",
     "check:all": "npm run lint && npm run test && npm run build && npm run test:e2e"
   },
   "dependencies": {

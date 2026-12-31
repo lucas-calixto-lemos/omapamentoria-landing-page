@@ -32,6 +32,8 @@
   /* Cards de aprovados: faixa sobre o azul e fundo neutro atrás da foto. */
   --color-blue-band: #2b97ff;
   --color-photo: #e4e9f0;
+  /* Linhas da grade (styles/grid.css): cinza bem claro, como na referência. */
+  --color-grid-line: #e6e9ee;
   --color-scroll-thumb: #dfdfdf;
   --color-scroll-thumb-active: #cfcfcf;
   /* Cor do véu que escurece as seções quando o vídeo está em destaque. */
@@ -90,11 +92,17 @@
   --button-height: calc(65 * var(--dpx));
   --button-pad-x: calc(14 * var(--dpx));
   --button-border: max(2px, calc(2.5 * var(--dpx)));
-  /* Botões em pílula, como no layout de 2026-12-30. */
+  /* Botões e toggles em pílula (raio máximo), como no layout de 2026-12-30.
+     PADRÃO do site (cliente, 2026-12-31): botões = --button-radius; todo
+     retângulo que não é botão = --panel-radius. Botões só de ícone (pausa)
+     são círculos. */
   --button-radius: 999px;
   /* Painéis e cards (painel da foto do Hero, cards de aprovados): um raio só
-   * para o site todo. */
-  --panel-radius: clamp(12px, 1.2vw, 18px);
+   * para o site todo; a janela da foto do card usa o raio concêntrico a ele.
+   * Menos arredondado a pedido do cliente (2026-12-31, duas vezes; antes
+   * clamp(12px, 1.2vw, 18px) e 16px no celular; depois clamp(8px, 0.75vw,
+   * 12px) e 10px). */
+  --panel-radius: clamp(6px, 0.6vw, 9px);
   /* ---------- Hero: espaços verticais */
   --hero-pad-top: clamp(40px, 6vw, 88px);
   --hero-lead-gap: 20px;
@@ -172,6 +180,10 @@
   --btn-push: 10px;
   --dur-nav: 520ms;
   --dur-dim: 700ms;
+  /* Fade de entrada (styles/reveal.css): curto e com freio no fim, para o
+     site parecer pronto rápido. */
+  --dur-reveal: 750ms;
+  --ease-reveal: var(--ease-out);
 
   /* ---------- Mapa 3D entre o Hero e a seção 2 (caixa 2D que o contém).
      Proporção fixa 640:420; aumentado ~15% a pedido do cliente. */
@@ -208,7 +220,7 @@
 @media (max-width: 639px) {
   :root {
     --gutter: 22px;
-    --panel-radius: 16px;
+    --panel-radius: 8px;
     /* Celular: painel na largura toda e mais alto; a foto é cortada nas
        laterais (a regra da altura da tela fica só para telas maiores). */
     --hero-panel-w: calc(100vw - 2 * var(--page-pad));

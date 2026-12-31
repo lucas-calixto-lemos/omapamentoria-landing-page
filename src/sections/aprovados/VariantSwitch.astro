@@ -1,15 +1,18 @@
 ---
 /**
- * TEMPORÁRIO, só no `npm run dev` (incluído em Nav.astro; nunca vai para o
- * build): clicar no "O" do logo "OMAPA" alterna os cards entre com moldura
- * (`framed`) e sem moldura (`full`). Não desenha nada na página, para não
+ * FORA DE USO desde 2026-12-31 (o "O" do logo agora liga a grade, ver
+ * GridSwitch.astro). Era só do `npm run dev` (incluído em Nav.astro; nunca ia para o
+ * build): clicar no "O" do logo "OMAPA" alterna os cards entre as três
+ * versões: `3d` (a em uso), com moldura (`framed`) e sem moldura (`full`). Não desenha nada na página, para não
  * atrapalhar a prévia. A escolha fica salva no navegador (localStorage).
  * Apague este arquivo e o uso dele quando a versão for escolhida.
  */
 ---
 
 <script>
-  const KEY = 'omapa-card-variant';
+  // Nome novo a cada versão nova do card (2026-12-31: entrou a `3d`): uma
+  // escolha antiga salva no navegador não esconde a versão nova.
+  const KEY = 'omapa-card-variant-3d';
   /** Faixa horizontal do "O" dentro da imagem do logo (medida no PNG:
    *  23–36,5% da largura), com 1% de folga de cada lado. */
   const O_FROM = 0.22;
@@ -19,8 +22,9 @@
   const cards = (): NodeListOf<HTMLElement> => document.querySelectorAll<HTMLElement>('[data-approved-card]');
   const apply = (variant: string): void => cards().forEach((card) => (card.dataset['variant'] = variant));
 
+  const VARIANTS = ['3d', 'framed', 'full'];
   const saved = localStorage.getItem(KEY);
-  if (saved === 'framed' || saved === 'full') apply(saved);
+  if (saved && VARIANTS.includes(saved)) apply(saved);
 
   document.querySelector<HTMLElement>('[data-nav] .nav__brand')?.addEventListener('click', (event) => {
     const img = (event.currentTarget as HTMLElement).querySelector('img');
@@ -29,7 +33,8 @@
     const x = (event.clientX - box.left) / box.width;
     if (x < O_FROM || x > O_TO) return; // fora do "O": o logo funciona normal
     event.preventDefault();
-    const next = cards()[0]?.dataset['variant'] === 'framed' ? 'full' : 'framed';
+    const now = VARIANTS.indexOf(cards()[0]?.dataset['variant'] ?? '3d');
+    const next = VARIANTS[(now + 1) % VARIANTS.length] ?? '3d';
     localStorage.setItem(KEY, next);
     apply(next);
   });

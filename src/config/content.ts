@@ -7,6 +7,8 @@
 export interface TextPart {
   text: string;
   accent?: boolean;
+  /** Sinal no meio de um título (ex.: o "≠"), com estilo próprio. */
+  sign?: boolean;
 }
 
 export const CONTENT = {
@@ -37,6 +39,7 @@ export const CONTENT = {
       { label: 'Plataforma', action: 'navPlatform' },
       { label: 'Resultados', action: 'navResults' },
       { label: 'Quem somos', action: 'navAbout' },
+      { label: 'Dúvidas', action: 'navFaq' },
     ],
     studentArea: { label: 'Área do aluno', action: 'navStudentArea' },
     cta: { label: 'Fazer a mentoria', action: 'navJoin' },
@@ -60,6 +63,81 @@ export const CONTENT = {
   approved: {
     title: 'Nossos aprovados',
     stripLabel: 'Aprovados da mentoria',
+  },
+
+  // Seção "O que é" (2026-12-31): contraposição cursinho × mentoria, texto
+  // do design do cliente. Os trechos com accent ficam em azul e negrito.
+  compare: {
+    title: [
+      { text: 'Cursinho ' },
+      { text: '≠', sign: true },
+      { text: ' Mentoria', accent: true },
+    ] satisfies TextPart[],
+    // O "≠" é lido como "diferente de" pelo leitor de tela.
+    titleLabel: 'Cursinho é diferente de mentoria',
+    modesLabel: 'Comparar: mentoria ou cursinho',
+    // 4ª versão (2026-12-31): "Mentoria ≠ Cursinho" em duas linhas e textos
+    // mais curtos, cada um aberto pela ideia principal em azul.
+    titleSplit: {
+      first: 'Mentoria',
+      sign: '≠',
+      second: 'Cursinho',
+      label: 'Mentoria é diferente de cursinho',
+    },
+    short: {
+      mentoria: [
+        { text: 'Acompanha você', accent: true },
+        {
+          text: '. No MAPA, dois mentores aprovados em Medicina olham para os seus resultados: um cuida do planejamento, o outro, dos simulados. Toda semana você se reúne com um deles, online, e ajusta a sua rota.',
+        },
+      ] satisfies TextPart[],
+      cursinho: [
+        { text: 'Ensina o conteúdo', accent: true },
+        {
+          text: '. Você assiste às aulas, recebe o material e segue um cronograma feito para a turma toda. Depois da aula, é com você decidir o que revisar e entender por que errou.',
+        },
+      ] satisfies TextPart[],
+    },
+    mentors: {
+      label: 'Conhecer mentores',
+      action: 'meetMentors',
+      groupLabel: 'Alguns dos mentores do MAPA',
+    },
+    pause: 'Pausar animações',
+    play: 'Reproduzir animações',
+    columns: [
+      {
+        key: 'cursinho',
+        name: 'Cursinho',
+        text: [
+          { text: 'O cursinho ' },
+          { text: 'ensina o conteúdo', accent: true },
+          { text: '. Você assiste às aulas, recebe o material e segue um cronograma ' },
+          { text: 'feito para a turma toda', accent: true },
+          {
+            text: '. Depois da aula, é com você: decidir o que revisar, entender por que errou e encaixar tudo na sua semana.',
+          },
+        ] satisfies TextPart[],
+        videoLabel:
+          'Animação: um estudante numa sala de cursinho, entre muitos alunos, assistindo à aula no quadro.',
+      },
+      {
+        key: 'mentoria',
+        name: 'Mentoria',
+        text: [
+          { text: 'A mentoria ' },
+          { text: 'acompanha você', accent: true },
+          {
+            text: '. Alguém que já passou pela prova olha para os seus resultados e ajuda a decidir o próximo passo. No MAPA, são ',
+          },
+          { text: 'dois mentores aprovados em Medicina', accent: true },
+          {
+            text: ': um cuida do planejamento, o outro, dos simulados. Toda semana você se reúne com um deles, online, e ajusta a rota até o dia da prova.',
+          },
+        ] satisfies TextPart[],
+        videoLabel: 'Animação: um estudante estudando em casa, numa chamada de vídeo com o seu mentor.',
+      },
+    ],
   },
 
   whatIs: {

@@ -1,0 +1,283 @@
+---
+/**
+ * Seção "O que é" (2026-12-31, design do cliente): "Cursinho ≠ Mentoria".
+ * Duas colunas: texto em cima e, embaixo, uma animação em loop. As duas
+ * animações começam na mesma cena e terminam diferentes (sala cheia × aula
+ * com o mentor) e tocam juntas como um GIF (compare-loop.ts).
+ *
+ * As animações não têm moldura (pedido do cliente): o fundo delas é o mesmo
+ * branco da página, as bordas são esfumadas (mask) e o `multiply` apaga
+ * qualquer diferença mínima de branco do vídeo. Parecem parte do fundo.
+ *
+ * Substitui a versão anterior de "O que é" (sections/o-que-e/OQueE.astro,
+ * guardada, fora da página).
+ */
+import type { ImageMetadata } from 'astro';
+import { getImage } from 'astro:assets';
+import NotchDivider from '../../components/NotchDivider.astro';
+import Section from '../../components/Section.astro';
+import cursinhoEnd from '../../assets/cursinho-mentoria/cursinho-end.png';
+import cursinhoStart from '../../assets/cursinho-mentoria/cursinho-start.png';
+import cursinhoSmAv1 from '../../assets/cursinho-mentoria/cursinho-sm.av1.mp4?url';
+import cursinhoSmH264 from '../../assets/cursinho-mentoria/cursinho-sm.h264.mp4?url';
+import cursinhoAv1 from '../../assets/cursinho-mentoria/cursinho.av1.mp4?url';
+import cursinhoH264 from '../../assets/cursinho-mentoria/cursinho.h264.mp4?url';
+import mentoriaEnd from '../../assets/cursinho-mentoria/mentoria-end.png';
+import mentoriaStart from '../../assets/cursinho-mentoria/mentoria-start.png';
+import mentoriaSmAv1 from '../../assets/cursinho-mentoria/mentoria-sm.av1.mp4?url';
+import mentoriaSmH264 from '../../assets/cursinho-mentoria/mentoria-sm.h264.mp4?url';
+import mentoriaAv1 from '../../assets/cursinho-mentoria/mentoria.av1.mp4?url';
+import mentoriaH264 from '../../assets/cursinho-mentoria/mentoria.h264.mp4?url';
+import { CONTENT } from '../../config/content';
+import { SECTION_IDS } from '../../config/sections';
+
+/** Divisor com degrau no topo da seção: ideia do cliente, EM TESTE. */
+const SHOW_DIVIDER = true;
+
+const { compare } = CONTENT;
+const SMALL = '(max-width: 767px)';
+const poster = (src: ImageMetadata) => getImage({ src, width: 1120, format: 'webp', quality: 80 });
+
+const media = {
+  cursinho: {
+    av1: cursinhoAv1,
+    h264: cursinhoH264,
+    smAv1: cursinhoSmAv1,
+    smH264: cursinhoSmH264,
+    start: await poster(cursinhoStart),
+    end: await poster(cursinhoEnd),
+  },
+  mentoria: {
+    av1: mentoriaAv1,
+    h264: mentoriaH264,
+    smAv1: mentoriaSmAv1,
+    smH264: mentoriaSmH264,
+    start: await poster(mentoriaStart),
+    end: await poster(mentoriaEnd),
+  },
+};
+---
+
+<Section id={SECTION_IDS.oQueE} class="compare">
+  {SHOW_DIVIDER && <NotchDivider class="compare__divider" />}
+  <div class="compare__inner" data-compare>
+    <h2 class="compare__title">
+      <span class="visually-hidden">{compare.titleLabel}</span>
+      <span aria-hidden="true">
+        {compare.title.map((part) => {
+          if (part.accent) return <span class="compare__accent">{part.text}</span>;
+          if (part.sign) return <span class="compare__sign">{part.text}</span>;
+          return part.text;
+        })}
+      </span>
+    </h2>
+
+    <div class="compare__cols">
+      {compare.columns.map((col) => {
+        const m = media[col.key];
+        return (
+          <article class="compare__col">
+            <h3 class="visually-hidden">{col.name}</h3>
+            <p class="compare__text">
+              {col.text.map((part) => (part.accent ? <strong>{part.text}</strong> : part.text))}
+            </p>
+            <video
+              class="compare__media"
+              data-loop-video
+              data-poster-end={m.end.src}
+              muted
+              playsinline
+              preload="none"
+              poster={m.start.src}
+              width="1120"
+              height="700"
+              disablepictureinpicture
+              aria-label={col.videoLabel}
+            >
+              <source src={m.smAv1} type='video/mp4; codecs="av01.0.04M.08"' media={SMALL} />
+              <source src={m.smH264} type="video/mp4" media={SMALL} />
+              <source src={m.av1} type='video/mp4; codecs="av01.0.05M.08"' />
+              <source src={m.h264} type="video/mp4" />
+            </video>
+          </article>
+        );
+      })}
+    </div>
+
+    <button
+      class="compare__toggle"
+      type="button"
+      data-loop-toggle
+      data-state="paused"
+      data-label-play={compare.play}
+      data-label-pause={compare.pause}
+      aria-label={compare.play}
+    >
+      <svg
+        class="compare__icon compare__icon--pause"
+        viewBox="0 0 24 24"
+        aria-hidden="true"
+        focusable="false"
+      >
+        <path d="M8 5v14M16 5v14"></path>
+      </svg>
+      <svg class="compare__icon compare__icon--play" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+        <path d="M8 5.5v13l10-6.5z"></path>
+      </svg>
+    </button>
+  </div>
+</Section>
+
+<script>
+  import { initCompareLoop } from './compare-loop';
+
+  const root = document.querySelector<HTMLElement>('[data-compare]');
+  if (root) initCompareLoop(root);
+</script>
+
+<style>
+  .compare {
+    z-index: var(--z-section);
+    padding: 0 0 clamp(56px, 7vw, 112px);
+    background: var(--color-white);
+  }
+
+  .compare__inner {
+    position: relative;
+    width: var(--hero-panel-wide);
+    margin-inline: auto;
+    padding-top: clamp(40px, 5vw, 80px);
+  }
+
+  .compare__title {
+    color: var(--color-navy);
+    font-size: clamp(34px, 4.4vw, 64px);
+    font-weight: var(--fw-semibold);
+    line-height: 1.1;
+    letter-spacing: -0.025em;
+    text-align: center;
+  }
+
+  /* "Mentoria" no mesmo degradê do "aprovação" do Hero. */
+  .compare__accent {
+    color: var(--color-blue);
+  }
+
+  @supports (background-clip: text) or (-webkit-background-clip: text) {
+    .compare__accent {
+      background: linear-gradient(90deg, var(--color-blue) 10%, var(--color-blue-light) 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+  }
+
+  .compare__sign {
+    margin-inline: 0.04em;
+    font-weight: var(--fw-medium);
+  }
+
+  .compare__cols {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: clamp(32px, 6vw, 96px);
+    margin-top: clamp(32px, 4vw, 64px);
+  }
+
+  /* As animações alinham pela base, mesmo com textos de alturas diferentes. */
+  .compare__col {
+    display: flex;
+    flex-direction: column;
+    gap: clamp(16px, 2vw, 32px);
+  }
+
+  .compare__text {
+    max-width: 56ch;
+    color: var(--color-ink-soft);
+    font-size: clamp(16px, 1.25vw, 19px);
+    font-weight: var(--fw-text);
+    line-height: 1.5;
+  }
+
+  .compare__text strong {
+    color: var(--color-blue);
+    font-weight: var(--fw-bold);
+  }
+
+  /* Sem moldura: bordas esfumadas nos quatro lados (a cena de abertura, em
+   * close, encosta nas bordas do vídeo) e multiply sobre o branco. O fade
+   * do loop é só opacidade, para o branco do fundo. */
+  .compare__media {
+    width: 100%;
+    height: auto;
+    margin-top: auto;
+    mix-blend-mode: multiply;
+    mask-image:
+      linear-gradient(90deg, transparent, #000 7%, #000 93%, transparent),
+      linear-gradient(180deg, transparent, #000 7%, #000 93%, transparent);
+    mask-composite: intersect;
+    transition: opacity var(--loop-fade, 0.6s) ease-in-out;
+  }
+
+  [data-loop-out] .compare__media {
+    opacity: 0;
+  }
+
+  /* Pausa discreta (WCAG 2.2.2), centralizada embaixo das animações. */
+  .compare__toggle {
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    margin: clamp(8px, 1vw, 16px) auto 0;
+    padding: 0;
+    border: 1px solid var(--color-grid-line);
+    border-radius: 50%;
+    background: var(--color-white);
+    color: var(--color-text-hint);
+    cursor: pointer;
+    transition:
+      color 200ms,
+      border-color 200ms;
+  }
+
+  .compare__toggle:hover,
+  .compare__toggle:focus-visible {
+    border-color: var(--color-blue-soft);
+    color: var(--color-blue);
+  }
+
+  .compare__icon {
+    grid-area: 1 / 1;
+    width: 16px;
+    height: 16px;
+    stroke: currentColor;
+    stroke-width: 2.6;
+    stroke-linecap: round;
+    fill: none;
+  }
+
+  .compare__icon--play {
+    fill: currentColor;
+    stroke-width: 1;
+  }
+
+  .compare__toggle[data-state='playing'] .compare__icon--play,
+  .compare__toggle[data-state='paused'] .compare__icon--pause {
+    visibility: hidden;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .compare__media {
+      transition: none;
+    }
+  }
+
+  /* Celular: uma coluna, cursinho em cima e mentoria embaixo. */
+  @media (max-width: 767px) {
+    .compare__cols {
+      grid-template-columns: 1fr;
+      gap: 40px;
+    }
+  }
+</style>

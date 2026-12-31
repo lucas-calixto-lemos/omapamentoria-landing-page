@@ -1,11 +1,13 @@
 import { expect, test, type Page } from '@playwright/test';
 import { APPROVED } from '../../src/config/approved';
+import { GRID_ON } from '../../src/config/grid';
 
 /** O mapa 3D saiu da página por enquanto (vai ser reposicionado; nada foi
  *  apagado). Volte para `true` quando o <MapBridge /> voltar ao index.astro. */
 const MAP_ON_PAGE = false;
-/** "O que é" e o Vídeo também saíram da página por enquanto (só Hero +
- *  aprovados). Volte para `true` quando voltarem ao index.astro. */
+/** A versão ANTIGA de "O que é" (retângulo com scroll horizontal) e o Vídeo
+ *  saíram da página. A "O que é" atual (Cursinho ≠ Mentoria) tem testes
+ *  próprios no fim do arquivo. Volte para `true` se a antiga voltar. */
 const WHAT_IS_ON_PAGE = false;
 const VIDEO_ON_PAGE = false;
 /** Bot fora do Hero por enquanto (SHOW_BOT em Hero.astro). */
@@ -68,10 +70,50 @@ test.describe('geral', () => {
       expect(res.ok(), src).toBe(true);
       expect(res.headers()['content-type'], src).toMatch(/^image\//);
     }
-    // O atalho do dev (clique no "O" do logo troca a moldura) não vai para o build.
+    // O atalho do dev (clique no "O" do logo liga/desliga a grade) não vai
+    // para o build: a grade segue como em config/grid.ts.
     const logo = (await page.locator('[data-nav] .nav__brand img').boundingBox())!;
     await page.mouse.click(logo.x + logo.width * 0.3, logo.y + logo.height / 2);
-    await expect(cards.first()).toHaveAttribute('data-variant', 'full');
+    await expect(cards.first()).toHaveAttribute('data-variant', '3d');
+    if (GRID_ON) await expect(page.locator('html')).toHaveAttribute('data-grid', '');
+    else await expect(page.locator('html')).not.toHaveAttribute('data-grid');
+  });
+
+  test('duas versões: com grade (sem vidro, sem pontas esmaecidas) e sem grade (intacta)', async ({
+    page,
+  }) => {
+    await page.goto('/');
+    const look = () =>
+      page.evaluate(() => ({
+        // Vidro no Hero (HERO_BLEED) e na corrente (STRIP_GLASS): desligados.
+        glass: document.querySelectorAll('.hero__bleed, .hero__glass, .approved__glass').length,
+        mask: getComputedStyle(document.querySelector('.approved__strip')!).maskImage,
+        lines: getComputedStyle(document.body).backgroundImage,
+      }));
+    await page.evaluate(() => document.documentElement.setAttribute('data-grid', ''));
+    const on = await look();
+    expect(on.glass).toBe(0);
+    expect(on.mask).toBe('none');
+    expect(on.lines).toContain('linear-gradient'); // a grade continua
+    await page.evaluate(() => document.documentElement.removeAttribute('data-grid'));
+    const off = await look();
+    expect(off.mask).toContain('linear-gradient'); // pontas esmaecidas de volta
+    expect(off.lines).toBe('none');
+  });
+
+  test('grade: linhas verticais nas bordas do painel do Hero, sem cobrir nada', async ({ page }) => {
+    test.skip(!GRID_ON, 'grade desligada em config/grid.ts');
+    await page.goto('/');
+    const panel = (await page.locator('.hero__frame').boundingBox())!;
+    const lines = await page.evaluate(() => getComputedStyle(document.body).backgroundImage);
+    expect(lines).toContain('linear-gradient');
+    // As linhas são só fundo: não entram na frente de cliques.
+    const hit = await page.evaluate(
+      ([x, y]) => document.elementFromPoint(x!, y!)?.tagName,
+      [panel.x - 0.5, panel.y + 10],
+    );
+    expect(hit).not.toBeUndefined();
+    expect(panel.x).toBeGreaterThan(0);
   });
 
   test('botões pendentes: clique não navega, não pula e não gera erro', async ({ page }) => {
@@ -237,7 +279,9 @@ test.describe('desktop', () => {
     }
   });
 
-  test('aprovados: a corrente anda para a esquerda e pausa com o mouse em cima', async ({ page }) => {
+  test('aprovados: a corrente anda para a esquerda; câmera lenta com o mouse num estudante, pausa com foco', async ({
+    page,
+  }) => {
     await page.goto('/');
     const strip = page.locator('[data-marquee-strip]');
     await strip.scrollIntoViewIfNeeded();
@@ -246,16 +290,65 @@ test.describe('desktop', () => {
       page.evaluate(
         () => new DOMMatrix(getComputedStyle(document.querySelector('[data-marquee-track]')!).transform).m41,
       );
+    const speed = async (): Promise<number> => {
+      const a = await x();
+      await page.waitForTimeout(1000);
+      return a - (await x());
+    };
     const x0 = await x();
     await expect.poll(x).toBeLessThan(x0 - 10);
-    // Cópias existem só para o loop: escondidas do leitor de tela e inertes.
-    await expect(page.locator('[data-marquee-echo]').first()).toHaveAttribute('aria-hidden', 'true');
-    const box = (await strip.boundingBox())!;
-    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    // Cópias existem só para o loop: escondidas do leitor de tela, mas não
+    // inertes (o hover dos cards vale nelas também).
+    const echo = page.locator('[data-marquee-echo]').first();
+    await expect(echo).toHaveAttribute('aria-hidden', 'true');
+    expect(await echo.evaluate((el) => (el as HTMLElement).inert)).toBe(false);
+    const normal = await speed();
+    expect(normal).toBeGreaterThan(30);
+    // Mouse num card: fica bem mais lenta, mas não para.
+    const card = (await page.locator('[data-marquee-group] li').nth(2).boundingBox())!;
+    await page.mouse.move(card.x + card.width / 2, card.y + card.height / 2);
+    await page.waitForTimeout(800);
+    const slow = await speed();
+    expect(slow).toBeGreaterThan(0.5);
+    expect(slow).toBeLessThan(normal * 0.3);
+    // Foco de teclado: pausa (WCAG 2.2.2).
+    await page.mouse.move(5, 5);
+    await strip.focus();
     await page.waitForTimeout(100);
-    const paused = await x();
-    await page.waitForTimeout(400);
-    expect(Math.abs((await x()) - paused)).toBeLessThan(1);
+    expect(Math.abs(await speed())).toBeLessThan(1);
+  });
+
+  test('aprovados: hover num estudante: o card cresce e inclina para onde está o mouse, os vizinhos se afastam', async ({
+    page,
+  }) => {
+    await page.goto('/');
+    const strip = page.locator('[data-marquee-strip]');
+    await strip.scrollIntoViewIfNeeded();
+    await expect(strip).toHaveAttribute('data-marquee', 'on');
+    const items = page.locator('[data-marquee-group] > li');
+    const box = (await items.nth(2).boundingBox())!;
+    // Canto de cima, à direita: a direita e o topo vão para trás.
+    await page.mouse.move(box.x + box.width * 0.9, box.y + box.height * 0.1);
+    await page.mouse.move(box.x + box.width * 0.92, box.y + box.height * 0.1);
+    await page.waitForTimeout(700);
+    const state = await page.evaluate(() => {
+      const lis = [...document.querySelectorAll('[data-marquee-group] > li')];
+      const card = lis[2]!.querySelector<HTMLElement>('[data-approved-card]')!;
+      const tr = (el: Element): number =>
+        Number(getComputedStyle(el).translate.split(' ')[0]?.replace('px', '') || 0);
+      return {
+        scale: getComputedStyle(card).getPropertyValue('--s').trim(),
+        rx: parseFloat(card.style.getPropertyValue('--rx')),
+        ry: parseFloat(card.style.getPropertyValue('--ry')),
+        before: tr(lis[1]!),
+        after: tr(lis[3]!),
+      };
+    });
+    expect(state.scale).toBe('1.05');
+    expect(state.ry).toBeGreaterThan(2.5);
+    expect(state.rx).toBeGreaterThan(2.5);
+    expect(state.before).toBeLessThan(-8);
+    expect(state.after).toBeGreaterThan(8);
   });
 
   test('scroll horizontal: roda move para o lado e libera a página nas pontas', async ({ page }) => {
@@ -509,4 +602,159 @@ test.describe('celular', () => {
     await viewport.evaluate((el) => el.scrollTo({ left: 200 }));
     await expect.poll(() => viewport.evaluate((el) => el.scrollLeft)).toBeGreaterThan(0);
   });
+});
+
+test.describe('O que é: Mentoria | Cursinho', () => {
+  const state = (page: Page) =>
+    page.evaluate(() => {
+      const vid = (k: string) => document.querySelector<HTMLVideoElement>(`[data-swap-video="${k}"]`)!;
+      const shown = (k: string) =>
+        Number(getComputedStyle(document.querySelector(`[data-swap-media][data-key="${k}"]`)!).opacity);
+      return {
+        mode: document.querySelector<HTMLElement>('[data-swap]')!.dataset['mode'],
+        shown: { mentoria: shown('mentoria'), cursinho: shown('cursinho') },
+        playing: { mentoria: !vid('mentoria').paused, cursinho: !vid('cursinho').paused },
+        t: { mentoria: vid('mentoria').currentTime, cursinho: vid('cursinho').currentTime },
+        loop: vid('mentoria').loop && vid('cursinho').loop,
+        mask: getComputedStyle(vid('mentoria')).maskImage,
+        inert: {
+          mentoria: document.getElementById('texto-mentoria')!.hasAttribute('inert'),
+          cursinho: document.getElementById('texto-cursinho')!.hasAttribute('inert'),
+        },
+      };
+    });
+
+  test('abre em Mentoria tocando em loop direto; Cursinho entra no lugar e toca do início', async ({
+    page,
+  }) => {
+    const errors = trackErrors(page);
+    await page.goto('/');
+    await expect(page.locator('.notch')).toHaveCount(0); // sem o divisor
+    await page.locator('[data-swap]').scrollIntoViewIfNeeded();
+    await expect.poll(async () => (await state(page)).playing.mentoria).toBe(true);
+    const a = await state(page);
+    expect(a.mode).toBe('mentoria');
+    expect(a.loop).toBe(true); // recomeça direto, sem fade
+    expect(a.mask).toBe('none'); // sem borda esfumada
+    expect(a.shown).toEqual({ mentoria: 1, cursinho: 0 });
+    expect(a.playing.cursinho).toBe(false);
+    expect(a.inert).toEqual({ mentoria: false, cursinho: true });
+
+    await page.click('#modo-cursinho');
+    await expect(page.locator('#modo-cursinho')).toHaveAttribute('aria-selected', 'true');
+    await page.waitForTimeout(1200);
+    const b = await state(page);
+    expect(b.mode).toBe('cursinho');
+    expect(b.shown).toEqual({ mentoria: 0, cursinho: 1 });
+    expect(b.playing).toEqual({ mentoria: false, cursinho: true });
+    expect(b.t.cursinho).toBeLessThan(2); // do início
+    expect(b.inert).toEqual({ mentoria: true, cursinho: false });
+    // "Conhecer mentores" só aparece em Mentoria (vai junto com o texto).
+    await expect(page.locator('#texto-cursinho .split__mentors')).toHaveCount(0);
+
+    await page.locator('#modo-cursinho').press('ArrowLeft');
+    await expect(page.locator('#modo-mentoria')).toBeFocused();
+    await expect.poll(async () => (await state(page)).mode).toBe('mentoria');
+    expect(errors).toEqual([]);
+  });
+
+  test('a animação passa por baixo do toggle; mentores com fotos e "+3"; pausa e retoma', async ({
+    page,
+  }) => {
+    await page.goto('/');
+    const toggle = page.locator('[data-loop-toggle]');
+    await toggle.scrollIntoViewIfNeeded();
+    const [tabs, stage] = await Promise.all([
+      page.locator('[role="tablist"]').boundingBox(),
+      page.locator('.split__stage').boundingBox(),
+    ]);
+    expect(tabs!.y).toBeLessThan(stage!.y + stage!.height); // sobreposto à animação…
+    const onTop = await page.evaluate(() => {
+      const r = document.querySelector('[role="tablist"]')!.getBoundingClientRect();
+      return (
+        document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)?.closest('[role="tablist"]') !==
+        null
+      );
+    });
+    expect(onTop).toBe(true); // …e por cima dela
+
+    const avatars = page.locator('#texto-mentoria .split__avatar');
+    await expect(avatars).toHaveCount(4);
+    await expect(avatars.last()).toHaveText('+3');
+    await expect(page.locator('[data-action="meetMentors"]')).toHaveText('Conhecer mentores');
+
+    await expect(toggle).toHaveAttribute('data-state', 'playing');
+    await toggle.click();
+    await expect(toggle).toHaveAttribute('data-state', 'paused');
+    expect((await state(page)).playing.mentoria).toBe(false);
+    await toggle.click();
+    await expect.poll(async () => (await state(page)).playing.mentoria).toBe(true);
+    await expect(page.locator('a[href$="#o-que-e"]', { hasText: 'O que é' }).first()).toBeAttached();
+  });
+
+  test('reduzir movimento: não toca sozinho', async ({ browser }) => {
+    const ctx = await browser.newContext({ reducedMotion: 'reduce' });
+    const page = await ctx.newPage();
+    await page.goto('/');
+    await page.locator('[data-swap]').scrollIntoViewIfNeeded();
+    await page.waitForTimeout(600);
+    expect((await state(page)).playing).toEqual({ mentoria: false, cursinho: false });
+    await ctx.close();
+  });
+});
+
+test.describe('fade de entrada', () => {
+  test('Hero entra com fade ao abrir; blocos abaixo da tela entram ao aparecer, uma vez só', async ({
+    page,
+  }) => {
+    const errors = trackErrors(page);
+    await page.goto('/');
+    const heroAnim = await page.evaluate(() =>
+      ['.hero__title', '.hero__lead', '.hero__actions', '.hero__media'].map(
+        (s) => getComputedStyle(document.querySelector(s)!).animationName,
+      ),
+    );
+    expect(heroAnim).toEqual(['reveal-in', 'reveal-in', 'reveal-in', 'reveal-in']);
+
+    // A seção "O que é" começa abaixo da tela: escondida até aparecer.
+    const title = page.locator('.split__title');
+    await expect(title).toHaveAttribute('data-reveal-pending', '');
+    expect(await title.evaluate((el) => getComputedStyle(el).opacity)).toBe('0');
+    await title.scrollIntoViewIfNeeded();
+    await expect(title).not.toHaveAttribute('data-reveal-pending');
+    await expect.poll(() => title.evaluate((el) => getComputedStyle(el).opacity)).toBe('1');
+    await expect(title).not.toHaveAttribute('data-revealing'); // limpo ao terminar
+    expect(errors).toEqual([]);
+  });
+
+  test('reduzir movimento: nada é escondido nem animado', async ({ browser }) => {
+    const ctx = await browser.newContext({ reducedMotion: 'reduce' });
+    const page = await ctx.newPage();
+    await page.goto('/');
+    await expect(page.locator('[data-reveal-pending]')).toHaveCount(0);
+    expect(
+      await page.evaluate(() => getComputedStyle(document.querySelector('.hero__title')!).animationName),
+    ).toBe('none');
+    await ctx.close();
+  });
+});
+
+test('O que é: o zoom acompanha a animação (menor no close, maior na cena final)', async ({ page }) => {
+  await page.goto('/');
+  await page.locator('[data-swap]').scrollIntoViewIfNeeded();
+  const scale = () =>
+    page.evaluate(() => {
+      const m = /scale\(([\d.]+)\)/.exec(
+        document.querySelector<HTMLElement>('[data-swap-video="mentoria"]')!.style.transform,
+      );
+      return m ? Number(m[1]) : NaN;
+    });
+  await expect.poll(scale).toBeLessThan(1);
+  await page.evaluate(() => {
+    document.querySelector<HTMLVideoElement>('[data-swap-video="mentoria"]')!.currentTime = 8.5;
+  });
+  await expect.poll(scale, { timeout: 5000 }).toBeGreaterThan(1.1);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
+    await page.evaluate(() => document.documentElement.clientWidth),
+  );
 });

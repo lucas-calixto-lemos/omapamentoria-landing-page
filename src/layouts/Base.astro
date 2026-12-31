@@ -1,6 +1,8 @@
 ---
 import { Font } from 'astro:assets';
 import { CONTENT } from '../config/content';
+import { SQUARE_CORNERS } from '../config/corners';
+import { GRID_ON } from '../config/grid';
 import '../styles/global.css';
 
 // Arquivos de public/ com a subpasta do site (no GitHub Pages ele fica em
@@ -9,7 +11,11 @@ const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
 ---
 
 <!doctype html>
-<html lang={CONTENT.meta.lang}>
+<html
+  lang={CONTENT.meta.lang}
+  data-grid={GRID_ON ? '' : undefined}
+  data-square={SQUARE_CORNERS ? '' : undefined}
+>
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />

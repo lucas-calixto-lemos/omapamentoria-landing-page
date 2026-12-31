@@ -1,0 +1,11 @@
+/*
+ * TESTE: tudo com cantos retos (config/corners.ts → SQUARE_CORNERS).
+ * Uma regra só, por cima de todos os raios do site (inclusive dos ::before e
+ * ::after e dos botões redondos de pausa). Os raios originais continuam no
+ * código de cada componente: desligar a chave devolve tudo como era.
+ */
+html[data-square] *,
+html[data-square] *::before,
+html[data-square] *::after {
+  border-radius: 0 !important;
+}

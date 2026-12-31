@@ -1,0 +1,21 @@
+/*
+ * Fade de entrada (lib/reveal.ts e Hero.astro).
+ * Opacidade + `translate` (independente do `transform` dos componentes).
+ * Com "reduzir movimento", nada disto se aplica.
+ */
+@keyframes reveal-in {
+  from {
+    opacity: 0;
+    translate: 0 var(--reveal-y, 18px);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  [data-reveal-pending] {
+    opacity: 0;
+  }
+
+  [data-revealing] {
+    animation: reveal-in var(--dur-reveal) var(--ease-reveal) var(--reveal-delay, 0ms) both;
+  }
+}

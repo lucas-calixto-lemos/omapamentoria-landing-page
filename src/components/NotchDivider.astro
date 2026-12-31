@@ -1,0 +1,93 @@
+---
+/**
+ * Divisor entre seções (ideia do cliente, 2026-12-31): uma borda de ponta a
+ * ponta com um "degrau" no meio, que desce com cantos arredondados e volta,
+ * como uma aba.
+ *
+ * Dois modos:
+ * - `line` (1ª versão, em teste): só a linha cinza fina;
+ * - `fill` (em uso desde 2026-12-31): sem linha; o degrau é o formato da
+ *   borda entre a cor de cima (`--notch-above`, branco) e a seção de baixo
+ *   (`--notch-fill`, a cor da seção). O meio do degrau fica com a cor de cima
+ *   descendo para dentro da seção.
+ *
+ * Feito com três caixas (esquerda, meio, direita) em vez de um SVG esticado:
+ * espessura e raio dos cantos iguais em qualquer largura de tela. Só
+ * decoração: escondido do leitor de tela.
+ */
+interface Props {
+  class?: string;
+  variant?: 'line' | 'fill';
+}
+const { class: className, variant = 'line' } = Astro.props;
+---
+
+<div class:list={['notch', className]} data-variant={variant} aria-hidden="true">
+  <span class="notch__side notch__side--left"></span>
+  <span class="notch__mid"></span>
+  <span class="notch__side notch__side--right"></span>
+</div>
+
+<style>
+  .notch {
+    --notch-line: 1.5px;
+    --notch-color: var(--color-grid-line);
+    --notch-above: var(--color-white);
+    --notch-fill: var(--color-blue);
+    --notch-w: clamp(150px, 21vw, 300px);
+    --notch-depth: clamp(12px, 1.2vw, 18px);
+    --notch-radius: clamp(8px, 0.8vw, 12px);
+
+    display: flex;
+    width: 100%;
+    height: calc(var(--notch-depth) + var(--notch-line));
+    pointer-events: none;
+  }
+
+  .notch__side {
+    flex: 1;
+    height: 100%;
+  }
+
+  .notch__mid {
+    flex: 0 0 var(--notch-w);
+  }
+
+  /* ---------- line: cada lado dobra para baixo no ponto do degrau. */
+  .notch[data-variant='line'] .notch__side {
+    border-top: var(--notch-line) solid var(--notch-color);
+  }
+
+  .notch[data-variant='line'] .notch__side--left {
+    border-right: var(--notch-line) solid var(--notch-color);
+    border-top-right-radius: var(--notch-radius);
+  }
+
+  .notch[data-variant='line'] .notch__side--right {
+    border-left: var(--notch-line) solid var(--notch-color);
+    border-top-left-radius: var(--notch-radius);
+  }
+
+  .notch[data-variant='line'] .notch__mid {
+    border-bottom: var(--notch-line) solid var(--notch-color);
+  }
+
+  /* ---------- fill: os lados são da cor da seção (cantos de dentro
+   * arredondados); o meio mostra a cor de cima. */
+  .notch[data-variant='fill'] {
+    height: var(--notch-depth);
+    background: var(--notch-above);
+  }
+
+  .notch[data-variant='fill'] .notch__side {
+    background: var(--notch-fill);
+  }
+
+  .notch[data-variant='fill'] .notch__side--left {
+    border-top-right-radius: var(--notch-radius);
+  }
+
+  .notch[data-variant='fill'] .notch__side--right {
+    border-top-left-radius: var(--notch-radius);
+  }
+</style>
