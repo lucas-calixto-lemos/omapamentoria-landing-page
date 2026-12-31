@@ -4,17 +4,20 @@
  *
  * Três versões (`variant`):
  *   - `3d` (em uso, 2026-12-31): card "quase tridimensional" da referência do
- *     cliente: face em degradê de azuis, uma camada mais escura atrás (a
- *     "espessura", embaixo e à esquerda) e uma borda clara em cima e à
- *     direita (luz). Foto numa janela arredondada; nome em branco e, embaixo,
+ *     cliente: um contorno arredondado só (sem degraus), uma base que vai do
+ *     azul escuro à esquerda ao ciano à direita e, dentro dela, a face em
+ *     degradê de azuis, encostada em cima, deixando a base à mostra dos lados
+ *     e, mais grossa, embaixo (a "espessura"). Foto numa janela arredondada;
+ *     nome em branco e, embaixo,
  *     curso em azul-claro + instituição em branco, na mesma linha;
  *   - `framed`: a foto dentro de uma moldura azul (versão anterior);
  *   - `full`: a foto até as bordas em cima e dos lados (versão anterior).
  * No dev, clicar no "O" do logo alterna as três (VariantSwitch.astro).
  *
- * Camadas: .card (recebe o crescer e a inclinação do hover) > espessura e
- * borda de luz (atrás, saem um pouco do card) + .card__face (o card em si,
- * com o brilho que passa no hover).
+ * Camadas: .card (recebe o crescer e a inclinação do hover) > base
+ * (.card__depth, do tamanho do card) + .card__face (dentro da base, com o
+ * brilho que passa no hover). .card__rim ficou sem uso (fio de luz da 1ª
+ * versão 3d, com degraus que o cliente não quis).
  *
  * Medidas em `--u` = 1/360 da largura do card: mude só `--approved-card-w`
  * (tokens.css) e tudo acompanha. O canto é o MESMO do painel do Hero.
@@ -188,45 +191,46 @@ const { name, course, school, photo, variant } = Astro.props;
 
   /* ---------- Versão 3d ------------------------------------------------ */
   .card[data-variant='3d'] {
-    /* Azuis medidos na imagem de referência do cliente (2026-12-31): ciano
-     * claro no canto de cima/esquerda até o azul vivo embaixo/direita, sem
-     * vermelho na mistura (azuis "puros"). Contraste na área do texto: nome
-     * branco 2,7 a 3,7:1, curso 2,3 a 3,1:1 (abaixo dos 4,5:1 recomendados
-     * para texto pequeno). Fiel à referência; para mais contraste, escureça
-     * --card-mid e --card-deep (com #075fdb no fundo, o branco dá 5,7:1). */
-    --card-light: #00bfff;
-    --card-mid: #00a3ff;
-    --card-deep: #0083ff;
-    --card-depth-top: #0058b6;
-    --card-depth-bottom: #0078d1;
-    --card-rim-top: #74ccfa;
-    --card-rim-bottom: #00abff;
+    /* Azuis da referência do cliente (2026-12-31), com a face um pouco mais
+     * escura a pedido dele: ciano no canto de cima/esquerda até o azul vivo
+     * embaixo/direita, sem vermelho na mistura (azuis "puros"). */
+    --card-light: #00aeff;
+    --card-mid: #0093f5;
+    --card-deep: #0074e8;
+    /* Base (a "espessura"): escura à esquerda, ciano à direita. */
+    --card-base-left: #004fa8;
+    --card-base-mid: #0066c2;
+    --card-base-right: #0098ee;
     --card-course: #d9efff;
+    /* Contraste (AA pede 4,5:1): o texto fica no terço de baixo da face,
+     * entre ~#0083ee e #0074e8. Nome branco 3,8–4,5:1 (texto grande: passa
+     * no AA de 3:1); curso #d9efff 3,2–3,8:1. Na parte de cima (#00aeff) o
+     * branco daria 2,5:1, por isso o texto nunca sobe para lá. */
   }
 
-  .card[data-variant='3d'] .card__depth,
-  .card[data-variant='3d'] .card__rim {
+  /* Como na referência: UM contorno só, arredondado e liso (sem degraus).
+   * A base ocupa o card inteiro; a face fica dentro dela, encostada em
+   * cima, e deixa à mostra uma borda fina à esquerda e à direita e uma mais
+   * grossa embaixo: é ela que dá a espessura. Sem sombra realista (o
+   * cliente tirou). */
+  .card[data-variant='3d'] .card__depth {
     position: absolute;
     inset: 0;
     display: block;
     border-radius: var(--panel-radius);
-  }
-
-  /* Espessura: o mesmo card, mais escuro, deslocado para baixo e para a
-   * esquerda. Sem sombra realista (o cliente tirou, 2026-12-31): o 3D é só
-   * de cor chapada. */
-  .card[data-variant='3d'] .card__depth {
-    background: linear-gradient(120deg, var(--card-depth-top), var(--card-depth-bottom));
-    transform: translate(calc(-8 * var(--u)), calc(10 * var(--u)));
-  }
-
-  /* Borda de luz: aparece só como um fio claro em cima e à direita. */
-  .card[data-variant='3d'] .card__rim {
-    background: linear-gradient(160deg, var(--card-rim-top) 30%, var(--card-rim-bottom));
-    transform: translate(calc(5 * var(--u)), calc(-5 * var(--u)));
+    background: linear-gradient(
+      90deg,
+      var(--card-base-left) 0%,
+      var(--card-base-mid) 45%,
+      var(--card-base-right) 100%
+    );
   }
 
   .card[data-variant='3d'] .card__face {
+    position: absolute;
+    inset: 0 calc(7 * var(--u)) calc(14 * var(--u)) calc(5 * var(--u));
+    height: auto;
+    border-radius: calc(var(--panel-radius) * 0.9);
     background: linear-gradient(150deg, var(--card-light) 0%, var(--card-mid) 45%, var(--card-deep) 100%);
   }
 
@@ -234,15 +238,15 @@ const { name, course, school, photo, variant } = Astro.props;
     display: none;
   }
 
+  /* Medidas dentro da face (que tem 484 de altura, de 498). */
   .card[data-variant='3d'] .card__photo {
-    inset: calc(16 * var(--u)) calc(16 * var(--u)) auto;
-    height: calc(318 * var(--u));
+    inset: calc(10 * var(--u)) calc(10 * var(--u)) auto;
+    height: calc(322 * var(--u));
     border-radius: calc(var(--panel-radius) * 0.85);
-    box-shadow: inset 0 0 0 calc(2 * var(--u)) rgb(255 255 255 / 0.35);
   }
 
   .card[data-variant='3d'] .card__text {
-    inset: calc(334 * var(--u)) calc(20 * var(--u)) calc(8 * var(--u)) calc(26 * var(--u));
+    inset: calc(338 * var(--u)) calc(16 * var(--u)) calc(6 * var(--u)) calc(20 * var(--u));
     width: auto;
     gap: calc(6 * var(--u));
   }
