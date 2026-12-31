@@ -188,15 +188,19 @@ const { name, course, school, photo, variant } = Astro.props;
 
   /* ---------- Versão 3d ------------------------------------------------ */
   .card[data-variant='3d'] {
-    /* Azuis do card (do mais claro, em cima, ao mais fundo, embaixo, onde
-     * fica o texto: branco sobre ele passa de 4,5:1). */
-    --card-light: #4cc3ff;
-    --card-mid: #168cff;
-    --card-deep: #075fdb;
-    --card-depth-top: #0a55c8;
-    --card-depth-bottom: #00318f;
-    --card-rim-top: #9fe2ff;
-    --card-rim-bottom: #46b8ff;
+    /* Azuis medidos na imagem de referência do cliente (2026-12-31): ciano
+     * claro no canto de cima/esquerda até o azul vivo embaixo/direita, sem
+     * vermelho na mistura (azuis "puros"). Contraste na área do texto: nome
+     * branco 2,7 a 3,7:1, curso 2,3 a 3,1:1 (abaixo dos 4,5:1 recomendados
+     * para texto pequeno). Fiel à referência; para mais contraste, escureça
+     * --card-mid e --card-deep (com #075fdb no fundo, o branco dá 5,7:1). */
+    --card-light: #00bfff;
+    --card-mid: #00a3ff;
+    --card-deep: #0083ff;
+    --card-depth-top: #0058b6;
+    --card-depth-bottom: #0078d1;
+    --card-rim-top: #74ccfa;
+    --card-rim-bottom: #00abff;
     --card-course: #d9efff;
   }
 
@@ -212,20 +216,18 @@ const { name, course, school, photo, variant } = Astro.props;
    * esquerda. Sem sombra realista (o cliente tirou, 2026-12-31): o 3D é só
    * de cor chapada. */
   .card[data-variant='3d'] .card__depth {
-    background: linear-gradient(160deg, var(--card-depth-top), var(--card-depth-bottom));
+    background: linear-gradient(120deg, var(--card-depth-top), var(--card-depth-bottom));
     transform: translate(calc(-8 * var(--u)), calc(10 * var(--u)));
   }
 
   /* Borda de luz: aparece só como um fio claro em cima e à direita. */
   .card[data-variant='3d'] .card__rim {
-    background: linear-gradient(200deg, var(--card-rim-top), var(--card-rim-bottom));
+    background: linear-gradient(160deg, var(--card-rim-top) 30%, var(--card-rim-bottom));
     transform: translate(calc(5 * var(--u)), calc(-5 * var(--u)));
   }
 
   .card[data-variant='3d'] .card__face {
-    background:
-      radial-gradient(130% 55% at 12% 0%, rgb(255 255 255 / 0.28), transparent 60%),
-      linear-gradient(162deg, var(--card-light) 0%, var(--card-mid) 46%, var(--card-deep) 78%);
+    background: linear-gradient(150deg, var(--card-light) 0%, var(--card-mid) 45%, var(--card-deep) 100%);
   }
 
   .card[data-variant='3d'] .card__band {
@@ -274,19 +276,21 @@ const { name, course, school, photo, variant } = Astro.props;
     font-weight: var(--fw-bold);
   }
 
-  /* Brilho "de desenho animado" que passa rápido no hover: uma faixa larga
-   * e uma fina, brancas, em diagonal. */
+  /* Brilho que passa no hover: uma faixa larga, esfumada e bem transparente
+   * (o cliente pediu menos "desenho animado": antes eram duas faixas
+   * brancas de borda dura, a 50%). */
   .card[data-variant='3d'] .card__shine {
     position: absolute;
     inset: 0;
     display: block;
     background: linear-gradient(
       110deg,
-      transparent 32%,
-      rgb(255 255 255 / 0.5) 32% 46%,
-      transparent 46% 51%,
-      rgb(255 255 255 / 0.5) 51% 54%,
-      transparent 54%
+      transparent 18%,
+      rgb(255 255 255 / 0.08) 30%,
+      rgb(255 255 255 / 0.24) 44%,
+      rgb(255 255 255 / 0.24) 52%,
+      rgb(255 255 255 / 0.08) 66%,
+      transparent 78%
     );
     transform: translateX(-130%);
     pointer-events: none;
@@ -313,7 +317,7 @@ const { name, course, school, photo, variant } = Astro.props;
     }
 
     .card[data-variant='3d']:hover .card__shine {
-      animation: card-shine 520ms cubic-bezier(0.3, 0.6, 0.3, 1);
+      animation: card-shine 900ms cubic-bezier(0.35, 0.2, 0.25, 1);
     }
   }
 
