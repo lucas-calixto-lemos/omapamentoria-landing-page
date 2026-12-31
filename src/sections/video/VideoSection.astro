@@ -1,0 +1,170 @@
+---
+/**
+ * Seção 3: vídeo em tela cheia, mudo e em loop.
+ * - É a fonte do "destaque": quando ocupa a tela, as outras seções escurecem
+ *   (Section spotlight + lib/spotlight.ts).
+ * - Só baixa quando está perto da tela e pausa quando sai (video.ts).
+ * - Botão de pausa: exigência de acessibilidade para movimento automático
+ *   com mais de 5 s (WCAG 2.2.2).
+ */
+import { getImage } from 'astro:assets';
+import Button from '../../components/Button.astro';
+import Section from '../../components/Section.astro';
+import av1Large from '../../assets/video/desktop.av1.mp4?url';
+import h264Large from '../../assets/video/desktop.h264.mp4?url';
+import av1Small from '../../assets/video/mobile.av1.mp4?url';
+import h264Small from '../../assets/video/mobile.h264.mp4?url';
+import posterSrc from '../../assets/video/poster.jpg';
+import { CONTENT } from '../../config/content';
+import { SECTION_IDS } from '../../config/sections';
+
+const { video } = CONTENT;
+const poster = await getImage({ src: posterSrc, width: 1920, format: 'webp', quality: 72 });
+const SMALL = '(max-width: 767px)';
+---
+
+<Section id={SECTION_IDS.video} class="video" spotlight label={video.label}>
+  <video
+    class="video__media"
+    data-video
+    muted
+    loop
+    playsinline
+    preload="none"
+    poster={poster.src}
+    disablepictureinpicture
+    aria-hidden="true"
+  >
+    <!-- O navegador usa a PRIMEIRA fonte compatível (tela + codec). -->
+    <source src={av1Small} type='video/mp4; codecs="av01.0.04M.08"' media={SMALL} />
+    <source src={h264Small} type="video/mp4" media={SMALL} />
+    <source src={av1Large} type='video/mp4; codecs="av01.0.08M.08"' />
+    <source src={h264Large} type="video/mp4" />
+  </video>
+
+  <button
+    class="video__toggle"
+    type="button"
+    data-video-toggle
+    data-state="paused"
+    data-label-play={video.play}
+    data-label-pause={video.pause}
+    aria-label={video.play}
+  >
+    <svg class="video__icon video__icon--pause" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+      <path d="M8 5v14M16 5v14"></path>
+    </svg>
+    <svg class="video__icon video__icon--play" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+      <path d="M8 5.5v13l10-6.5z"></path>
+    </svg>
+  </button>
+
+  <Button class="video__cta" action={video.cta.action} label={video.cta.label} variant="light" arrow />
+</Section>
+
+<script>
+  import { initVideo } from './video';
+
+  document.querySelectorAll<HTMLElement>('[data-spotlight]').forEach((root) => {
+    if (root.querySelector('[data-video]')) initVideo(root);
+  });
+</script>
+
+<style>
+  .video {
+    z-index: var(--z-section);
+    aspect-ratio: 16 / 9;
+    overflow: hidden;
+    background: var(--color-navy);
+  }
+
+  .video__media {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .video :global(.video__cta) {
+    position: absolute;
+    right: calc(78 * var(--dpx));
+    bottom: calc(88 * var(--dpx));
+  }
+
+  .video__toggle {
+    position: absolute;
+    left: var(--gutter);
+    bottom: calc(88 * var(--dpx) + (var(--button-height) - 44px) / 2);
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: rgb(0 22 46 / 0.45);
+    color: var(--color-white);
+    cursor: pointer;
+    opacity: 0.75;
+    transition:
+      opacity 200ms,
+      background-color 200ms;
+    backdrop-filter: blur(4px);
+  }
+
+  .video__toggle:hover,
+  .video__toggle:focus-visible {
+    opacity: 1;
+    background: rgb(0 22 46 / 0.7);
+  }
+
+  .video__toggle:focus-visible {
+    outline-color: var(--color-white);
+  }
+
+  .video__icon {
+    grid-area: 1 / 1;
+    width: 20px;
+    height: 20px;
+    stroke: currentColor;
+    stroke-width: 2.6;
+    stroke-linecap: round;
+    fill: none;
+  }
+
+  .video__icon--play {
+    fill: currentColor;
+    stroke-width: 1;
+  }
+
+  .video__toggle[data-state='playing'] .video__icon--play,
+  .video__toggle[data-state='paused'] .video__icon--pause {
+    visibility: hidden;
+  }
+
+  @media (max-width: 1023px) {
+    .video :global(.video__cta) {
+      right: var(--gutter);
+      bottom: 32px;
+    }
+
+    .video__toggle {
+      bottom: calc(32px + (var(--button-height) - 44px) / 2);
+    }
+  }
+
+  /* Celular: 16:9 ficaria baixo demais para o botão; formato quadrado. */
+  @media (max-width: 639px) {
+    .video {
+      aspect-ratio: 1 / 1;
+    }
+
+    .video :global(.video__cta) {
+      right: var(--gutter);
+      bottom: 24px;
+    }
+
+    .video__toggle {
+      bottom: calc(24px + (var(--button-height) - 44px) / 2);
+    }
+  }
+</style>

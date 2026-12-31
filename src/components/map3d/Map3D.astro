@@ -1,0 +1,326 @@
+---
+/**
+ * Mapa 3D da marca: um mapa dobrado em 4 painéis (como o ícone do logo), com
+ * uma rota até o pin. Decorativo (aria-hidden).
+ *
+ * Por que CSS 3D e não WebGL/three.js: o mapa é geometria simples (planos
+ * dobrados). Transforms 3D do navegador dão o resultado sem dependência nova,
+ * sem canvas e com nitidez de vetor; a GPU faz a composição.
+ *
+ * Estrutura: os painéis são ENCADEADOS (MapPanel.astro renderiza o seguinte
+ * dentro de si e cada um gira na emenda com o anterior). Uma única variável,
+ * --fold, abre o mapa inteiro como uma sanfona.
+ *
+ * A arte (SVG) é desenhada uma vez em <defs> e cada painel mostra a sua fatia
+ * (viewBox deslocado). As cores vêm de variáveis CSS (--map-*): trocar a
+ * paleta é trocar variáveis. Paletas: "brand" (azuis claros), "classic"
+ * (cores da referência do cliente: verde, terra, amarelo, azul-claro),
+ * "navy" (mapa escuro, ruas brancas e avenidas vermelhas), "warm" (creme,
+ * laranja e vermelho), "vivid" (claro, azuis fortes e avenidas vermelhas),
+ * "mid" (azul médio, ruas brancas e avenidas vermelhas) e "sober" (só branco,
+ * cinzas-azulados e marinho: a versão institucional, em uso).
+ *
+ * Movimento em map3d.ts: abre ao carregar, inclina com o mouse e "respira".
+ */
+import MapPanel from './MapPanel.astro';
+import { ART_H, ART_W, AVENUES, BLOCKS, ROADS, START } from './map-art';
+
+interface Props {
+  class?: string;
+  palette?: 'brand' | 'classic' | 'navy' | 'warm' | 'vivid' | 'mid' | 'sober';
+}
+
+const { class: className, palette = 'brand' } = Astro.props;
+---
+
+<div class:list={['map3d', className]} data-map3d data-palette={palette} aria-hidden="true">
+  <svg class="map3d__defs" width="0" height="0" focusable="false">
+    <defs>
+      <linearGradient id="map3d-pin-shade" x1="0" x2="1" y1="0" y2="0">
+        <!-- Pin no azul do logo: o único acento de cor do mapa. -->
+        <stop offset="0" stop-color="#3d9eff"></stop>
+        <stop offset="0.55" stop-color="#0080ff"></stop>
+        <stop offset="1" stop-color="#0059b6"></stop>
+      </linearGradient>
+      <g id="map3d-art">
+        <rect class="m-land" x="0" y="0" width={ART_W} height={ART_H}></rect>
+        <path
+          class="m-water"
+          d="M 240 280 C 250 236 272 214 300 204 C 330 194 352 176 400 168 L 400 280 Z"
+        ></path>
+        <path class="m-water-edge" d="M 240 280 C 250 236 272 214 300 204 C 330 194 352 176 400 168"></path>
+        <rect class="m-park" x="312" y="132" width="80" height="34" rx="6"></rect>
+        <circle class="m-tree" cx="328" cy="149" r="6"></circle>
+        <circle class="m-tree" cx="346" cy="145" r="7"></circle>
+        <circle class="m-tree" cx="366" cy="151" r="6"></circle>
+        {BLOCKS.map(([x, y, w, h]) => (
+          <rect class="m-block" x={x} y={y} width={w} height={h} rx="5" />
+        ))}
+        <path class="m-road-edge" d={ROADS}></path>
+        <path class="m-road" d={ROADS}></path>
+        <path class="m-avenue-edge" d={AVENUES}></path>
+        <path class="m-avenue" d={AVENUES}></path>
+        <circle class="m-start" cx={START.x} cy={START.y} r="9"></circle>
+      </g>
+    </defs>
+  </svg>
+
+  <div class="map3d__tilt" data-map3d-tilt>
+    <div class="map3d__plane">
+      <MapPanel />
+    </div>
+  </div>
+</div>
+
+<style>
+  /* ---------- Paletas (cores da arte) */
+  .map3d {
+    --map-land: #f2f7fd;
+    --map-block: #d7e6f8;
+    --map-water: #66b3ff;
+    --map-water-edge: #0080ff;
+    --map-park: #c4ddfb;
+    --map-tree: #8fc0f5;
+    --map-road: #ffffff;
+    --map-road-edge: #c3d3e6;
+    --map-avenue: #0080ff;
+    --map-avenue-edge: #0059b6;
+    --map-route: #00162e;
+    --map-edge: #00162e;
+    --map-back: #0b2a4f;
+  }
+
+  .map3d[data-palette='classic'] {
+    --map-land: #7ac8a3;
+    --map-block: #a1cf71;
+    --map-water: #44c7f2;
+    --map-water-edge: #1ba3d6;
+    --map-park: #6fb98f;
+    --map-tree: #4d9a70;
+    --map-road: #f4f1e6;
+    --map-road-edge: #c9b98f;
+    --map-avenue: #fced09;
+    --map-avenue-edge: #d8c400;
+    --map-route: #00162e;
+    --map-edge: #16120a;
+    --map-back: #2f230f;
+  }
+
+  /* Marinho: contraste máximo com o branco do Hero e o azul da seção 2,
+   * só com cores da marca (marinho, azul, vermelho, branco). */
+  .map3d[data-palette='navy'] {
+    --map-land: #0b2a4f;
+    --map-block: #14406f;
+    --map-water: #0080ff;
+    --map-water-edge: #66b3ff;
+    --map-park: #0d5c8f;
+    --map-tree: #2b98ff;
+    --map-road: #ffffff;
+    --map-road-edge: #6f8fb3;
+    --map-avenue: #ff3131;
+    --map-avenue-edge: #b81f1f;
+    --map-route: #ffffff;
+    --map-edge: #00162e;
+    --map-back: #00162e;
+  }
+
+  /* Quente: contrasta com os azuis da página pela temperatura da cor. */
+  .map3d[data-palette='warm'] {
+    --map-land: #fff4e2;
+    --map-block: #ffd6a0;
+    --map-water: #0080ff;
+    --map-water-edge: #0059b6;
+    --map-park: #ffb870;
+    --map-tree: #f28c38;
+    --map-road: #ffffff;
+    --map-road-edge: #e8b98a;
+    --map-avenue: #ff3131;
+    --map-avenue-edge: #c21f1f;
+    --map-route: #00162e;
+    --map-edge: #5a2a0a;
+    --map-back: #7a3b12;
+  }
+
+  /* Vivo: claro como o "brand", mas com azuis mais saturados, avenidas
+   * vermelhas, bordas azul-escuras e um verde pastel: destaca sem escurecer. */
+  .map3d[data-palette='vivid'] {
+    --map-land: #ffffff;
+    --map-block: #bfdcff;
+    /* Área do canto inferior direito em verde-claro pastel (pedido do cliente). */
+    --map-water: #b5e8c4;
+    --map-water-edge: #7fcf98;
+    --map-park: #8cc6ff;
+    --map-tree: #2b98ff;
+    --map-road: #ffffff;
+    --map-road-edge: #9dbbe0;
+    --map-avenue: #ff3131;
+    --map-avenue-edge: #c21f1f;
+    --map-route: #00162e;
+    --map-edge: #0059b6;
+    --map-back: #0068d1;
+  }
+
+  /* Médio: entre o "brand" e o "navy". */
+  .map3d[data-palette='mid'] {
+    --map-land: #4d9be6;
+    --map-block: #7fb8f0;
+    --map-water: #0059b6;
+    --map-water-edge: #00162e;
+    --map-park: #2b80d6;
+    --map-tree: #bfdcff;
+    --map-road: #ffffff;
+    --map-road-edge: #2f74c0;
+    --map-avenue: #ff3131;
+    --map-avenue-edge: #c21f1f;
+    --map-route: #ffffff;
+    --map-edge: #00162e;
+    --map-back: #0b2a4f;
+  }
+
+  /* Sóbrio (institucional): branco, cinzas-azulados e marinho, traço fino;
+   * a única cor viva é o pin. Pedido do cliente: site menos infantil. */
+  .map3d[data-palette='sober'] {
+    --map-land: #ffffff;
+    --map-block: #e6ebf2;
+    --map-water: #d3dde9;
+    --map-water-edge: #a9b8ca;
+    --map-park: #edf1f6;
+    --map-tree: #b9c6d6;
+    --map-road: #ffffff;
+    --map-road-edge: #cfd8e3;
+    --map-avenue: #33475e;
+    --map-avenue-edge: #1d2f44;
+    --map-route: #0080ff;
+    --map-edge: #8a9bb0;
+    --map-back: #1d2f44;
+  }
+
+  .m-land {
+    fill: var(--map-land);
+  }
+  .m-block {
+    fill: var(--map-block);
+  }
+  .m-water {
+    fill: var(--map-water);
+  }
+  .m-water-edge {
+    fill: none;
+    stroke: var(--map-water-edge);
+    stroke-width: 3;
+  }
+  .m-park {
+    fill: var(--map-park);
+  }
+  .m-tree {
+    fill: var(--map-tree);
+  }
+  .m-road-edge,
+  .m-road,
+  .m-avenue-edge,
+  .m-avenue {
+    fill: none;
+    stroke-linecap: square;
+  }
+  .m-road-edge {
+    stroke: var(--map-road-edge);
+    stroke-width: 14;
+  }
+  .m-road {
+    stroke: var(--map-road);
+    stroke-width: 10;
+  }
+  .m-avenue-edge {
+    stroke: var(--map-avenue-edge);
+    stroke-width: 19;
+  }
+  .m-avenue {
+    stroke: var(--map-avenue);
+    stroke-width: 15;
+  }
+  /* Sóbrio: avenidas finas, para o mapa ler como planta e não como desenho. */
+  .map3d[data-palette='sober'] .m-avenue-edge {
+    stroke-width: 10;
+  }
+  .map3d[data-palette='sober'] .m-avenue {
+    stroke-width: 7;
+  }
+  .m-start {
+    fill: #fff;
+    stroke: var(--map-route);
+    stroke-width: 5;
+  }
+
+  /* ---------- Cena 3D (medidas relativas à caixa 2D --map-w × --map-h) */
+  .map3d {
+    --pw: calc(var(--map-w) * 0.215); /* largura de um painel */
+    --ph: calc(var(--pw) * 2.8); /* altura de um painel (proporção da arte) */
+    --thick: calc(var(--map-w) * 0.016); /* espessura do papel cartonado */
+    --fold-open: 17deg;
+    --fold-closed: 86deg;
+    --fold: var(--fold-closed);
+
+    position: relative;
+    width: var(--map-w);
+    height: var(--map-h);
+    perspective: calc(var(--map-w) * 2.6);
+    perspective-origin: 50% 30%;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 380ms var(--ease-out);
+  }
+
+  .map3d.is-open {
+    --fold: var(--fold-open);
+    opacity: 1;
+  }
+
+  .map3d__defs {
+    position: absolute;
+    width: 0;
+    height: 0;
+    overflow: hidden;
+  }
+
+  .map3d__tilt,
+  .map3d__plane {
+    transform-style: preserve-3d;
+  }
+
+  .map3d__tilt {
+    position: absolute;
+    inset: 0;
+    will-change: transform;
+  }
+
+  /* Deita o mapa e gira um pouco, como na referência. A caixa do plano tem a
+   * largura do mapa aberto e fica centrada na caixa 2D. */
+  .map3d__plane {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: calc(var(--pw) * 4);
+    height: var(--ph);
+    margin: calc(var(--ph) / -2) 0 0 calc(var(--pw) * -2);
+    transform: rotateX(54deg) rotateZ(-17deg) translateZ(calc(var(--thick) * -4)) scale(0.9);
+    transition: transform 1100ms var(--ease-out);
+  }
+
+  .map3d.is-open .map3d__plane {
+    transform: rotateX(54deg) rotateZ(-17deg) translateZ(0) scale(1);
+  }
+
+  /* Sem animação: já aparece aberto (o JS também marca .is-open na hora). */
+  @media (prefers-reduced-motion: reduce) {
+    .map3d,
+    .map3d__plane {
+      transition: none;
+    }
+  }
+</style>
+
+<script>
+  import { initMap3D } from './map3d';
+
+  document.querySelectorAll<HTMLElement>('[data-map3d]').forEach(initMap3D);
+</script>

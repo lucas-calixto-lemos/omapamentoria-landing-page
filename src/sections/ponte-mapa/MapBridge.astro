@@ -1,0 +1,50 @@
+---
+/**
+ * Ponte entre o Hero e a seção seguinte (hoje a faixa de aprovados): o mapa
+ * 3D atravessa a divisa entre elas.
+ *
+ * Por que um módulo próprio, e não dentro de uma das seções: cada seção é um
+ * contexto de empilhamento isolado (Section.astro usa `isolation`), então
+ * nada dentro do Hero consegue passar por cima da seção seguinte. A ponte é uma
+ * faixa de altura zero ENTRE as duas, com z-index acima de ambas; o mapa fica
+ * centrado na linha da divisa. O Hero e a seção seguinte reservam, cada um,
+ * metade da altura do mapa (--map-h).
+ */
+import Map3D from '../../components/map3d/Map3D.astro';
+---
+
+<div class="bridge">
+  <Map3D class="bridge__map" palette="sober" />
+</div>
+
+<style>
+  .bridge {
+    position: relative;
+    z-index: var(--z-bridge);
+    height: 0;
+    transition: filter var(--dur-dim) var(--ease-in-out);
+  }
+
+  .bridge :global(.bridge__map) {
+    position: absolute;
+    top: calc(var(--map-h) / -2);
+    left: calc(var(--gutter) - 26 * var(--dpx));
+  }
+
+  /* Acompanha o escurecimento das seções quando o vídeo está em destaque. */
+  :global(html[data-spotlight-active]) .bridge {
+    filter: brightness(0.45);
+  }
+
+  @media (max-width: 1023px) {
+    .bridge :global(.bridge__map) {
+      left: calc(var(--gutter) - 12px);
+    }
+  }
+
+  @media (max-width: 639px) {
+    .bridge :global(.bridge__map) {
+      left: calc(50% - var(--map-w) / 2);
+    }
+  }
+</style>

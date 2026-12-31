@@ -1,0 +1,52 @@
+---
+/** Link de texto da navegação (fica azul no hover). Destino sempre via
+ *  config/links.ts. */
+import type { ActionId } from '../config/links';
+import { resolveAction } from '../lib/destination';
+
+interface Props {
+  action: ActionId;
+  label: string;
+  class?: string;
+}
+
+const { action, label, class: className } = Astro.props;
+const resolved = resolveAction(action);
+const Tag = resolved.tag;
+---
+
+<Tag {...resolved.attrs} class:list={['nav-link', className]} data-action={action}>
+  {label}
+</Tag>
+
+<style>
+  /* Sem sublinhado (pedido do cliente): no hover o texto fica azul, com uma
+   * transição rápida. O crescimento e o afastamento dos vizinhos ficam na
+   * barra (Nav.astro), que sabe quem está ao lado. */
+  .nav-link {
+    position: relative;
+    display: inline-block;
+    padding: 0.35em 0;
+    border: 0;
+    background: none;
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    font-size: var(--fs-nav);
+    font-weight: var(--fw-text);
+    line-height: 1.2;
+    text-decoration: none;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: color 180ms var(--ease-out);
+  }
+
+  @media (hover: hover) {
+    .nav-link:hover {
+      color: var(--color-blue);
+    }
+  }
+
+  .nav-link:focus-visible {
+    color: var(--color-blue);
+  }
+</style>

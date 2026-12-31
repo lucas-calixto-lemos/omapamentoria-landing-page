@@ -1,0 +1,51 @@
+---
+/**
+ * Invólucro padrão de TODA seção da página.
+ * - dá o `id` (âncora) a partir de config/sections.ts;
+ * - inclui o véu que escurece a seção quando outra está em destaque
+ *   (ver lib/spotlight.ts). Seções com `spotlight` são a fonte do destaque
+ *   e não escurecem.
+ */
+import type { SectionId } from '../config/sections';
+
+interface Props {
+  id: SectionId;
+  spotlight?: boolean;
+  label?: string;
+  class?: string;
+}
+
+const { id, spotlight = false, label, class: className } = Astro.props;
+---
+
+<section
+  id={id}
+  class:list={['section', className]}
+  aria-label={label}
+  data-spotlight={spotlight ? '' : undefined}
+  data-dimmable={spotlight ? undefined : ''}
+>
+  <slot />
+</section>
+
+<style>
+  .section {
+    position: relative;
+    isolation: isolate;
+  }
+
+  .section[data-dimmable]::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: var(--z-dim);
+    background: var(--color-dim);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity var(--dur-dim) var(--ease-in-out);
+  }
+
+  :global(html[data-spotlight-active]) .section[data-dimmable]::after {
+    opacity: 1;
+  }
+</style>

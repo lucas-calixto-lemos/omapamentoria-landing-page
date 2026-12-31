@@ -1,0 +1,41 @@
+---
+/**
+ * A página é só a LISTA ORDENADA de seções. Para adicionar uma seção,
+ * crie a pasta em src/sections/<nome>/ e inclua o componente aqui
+ * (passo a passo no README).
+ */
+import Nav from '../components/Nav.astro';
+import Base from '../layouts/Base.astro';
+import Aprovados from '../sections/aprovados/Aprovados.astro';
+import Hero from '../sections/hero/Hero.astro';
+// Mapa 3D fora da página por enquanto (2026-12-30): vai ser reposicionado.
+// Nada foi apagado: para voltar, descomente esta linha e o <MapBridge />
+// abaixo (componente em components/map3d/, ponte em sections/ponte-mapa/).
+// import MapBridge from '../sections/ponte-mapa/MapBridge.astro';
+// "O que é" e Vídeo fora da página por enquanto (2026-12-30, pedido do
+// cliente: só Hero + aprovados). Nada foi apagado: para voltar, descomente
+// os imports e os usos abaixo e devolva os ids a BUILT_SECTIONS
+// (config/sections.ts) e o destino de navWhatIs (config/links.ts).
+// import OQueE from '../sections/o-que-e/OQueE.astro';
+// import VideoSection from '../sections/video/VideoSection.astro';
+---
+
+<Base>
+  <Nav />
+  <main id="conteudo">
+    <Hero />
+    {/* <MapBridge /> (fora por enquanto, ver o import acima) */}
+    <Aprovados />
+    {/* <OQueE /> e <VideoSection /> (fora por enquanto, ver os imports acima) */}
+  </main>
+</Base>
+
+<script>
+  import { initFocusBlur } from '../lib/focus-blur';
+  import { initSmoothScroll } from '../lib/smooth-scroll';
+  import { initSpotlight } from '../lib/spotlight';
+
+  initSpotlight();
+  initSmoothScroll();
+  initFocusBlur();
+</script>

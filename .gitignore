@@ -1,0 +1,25 @@
+# build
+dist/
+.astro/
+
+# dependências
+node_modules/
+
+# testes
+test-results/
+playwright-report/
+coverage/
+
+# ambiente / segredos: NUNCA versionar
+.env
+.env.*
+!.env.example
+
+# sistema / editor
+.DS_Store
+Thumbs.db
+.vscode/*
+!.vscode/extensions.json
+
+# mídia bruta: os originais ficam fora do git (ver scripts/media/README.md)
+media-source/

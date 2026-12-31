@@ -1,0 +1,225 @@
+/*
+ * DESIGN TOKENS: única fonte de cores, tipografia, espaçamentos e movimento.
+ * Componentes usam só estas variáveis; nenhum valor de cor/tamanho solto.
+ *
+ * Escala: o design do Canva tem 1366 px de largura. `--dpx` é "1 px do design"
+ * e acompanha a largura da tela no desktop, para que as proporções do print se
+ * mantenham de 1024 a ~1900 px. Em tablet/celular os breakpoints redefinem
+ * os tamanhos (ver o final do arquivo).
+ */
+:root {
+  /* ---------- Cores (amostradas do design e dos arquivos de logo) */
+  --color-blue: #0080ff;
+  /* Tons claros do azul do logo: item ativo e hover da navegação. */
+  --color-blue-soft: #d6eaff;
+  --color-blue-tint: #eef6ff;
+  --color-navy: #00162e;
+  --color-white: #ffffff;
+  --color-ink: #000000;
+  --color-ink-soft: #16141a;
+  /* Texto secundário (subtítulo do Hero, link do WhatsApp): cinza com
+     contraste AA no branco (7,5:1). */
+  --color-text-muted: #4b5563;
+  /* Fim do degradê do "aprovação" no título do Hero (bem mais claro que o
+     azul do logo: o degradê é visível, como no print). */
+  --color-blue-light: #5cc3ff;
+  /* Legenda ao lado do botão do Hero ("Conversar pelo Whatsapp"): cinza mais
+     claro que o subtítulo, ainda com contraste AA no branco (4,8:1). */
+  --color-text-hint: #6b7280;
+  /* Painel atrás dos estudantes no Hero (amostrado da referência enviada
+     pelo cliente). */
+  --color-hero-panel: #0059b6;
+  /* Cards de aprovados: faixa sobre o azul e fundo neutro atrás da foto. */
+  --color-blue-band: #2b97ff;
+  --color-photo: #e4e9f0;
+  --color-scroll-thumb: #dfdfdf;
+  --color-scroll-thumb-active: #cfcfcf;
+  /* Cor do véu que escurece as seções quando o vídeo está em destaque. */
+  --color-dim: rgb(0 10 24 / 0.55);
+
+  /* ---------- Escala */
+  /* `--ui-scale` reduz tudo por igual em relação ao print (1 = tamanho do
+     Canva). O print a 1366 px ficou grande demais numa tela real de notebook,
+     então o site roda abaixo de 1. Para ajustar o tamanho geral, mude só isto. */
+  --ui-scale: 0.82;
+  --dpx: clamp(0.6px, calc(100vw / 1366 * var(--ui-scale)), 1.2px);
+
+  /* ---------- Tipografia */
+  /* Montserrat Alternates + Montserrat (ver astro.config.ts). */
+  --font-sans: var(--font-brand), Arial, sans-serif;
+  --fw-regular: 400;
+  --fw-medium: 500;
+  /* Títulos em semibold (eram bold): leitura mais institucional. */
+  --fw-semibold: 600;
+  --fw-bold: 700;
+  --fw-heavy: 800;
+  /* Pesos por papel (2026-12-30: o cliente achou tudo fino demais e pediu
+     "só um pouco" mais grosso; subiu um degrau). Texto comum = links da
+     barra, subtítulo, legendas; botões um degrau acima do texto. */
+  --fw-text: var(--fw-medium);
+  --fw-button: var(--fw-semibold);
+
+  /* Layout de 2026-12-30 (nav, Hero e aprovados): px reais, nos tamanhos
+     usuais de landing pages (título do Hero 64–76 px a 1440 px, subtítulo
+     18–20 px, links 16 px). As seções seguintes ainda usam a escala --dpx. */
+  /* Também limitado pela altura da tela (svh): em notebooks baixos o título
+     encolhe um pouco e a primeira tela comporta a foto inteira. */
+  --fs-hero-title: clamp(38px, 5.2vw, 76px);
+  --lh-hero-title: 1.02;
+  --fs-hero-lead: clamp(17px, 1.5vw, 22px);
+  --lh-hero-lead: 1.45;
+  --fs-button: calc(22 * var(--dpx));
+  --fs-nav: 16px;
+  --fs-nav-cta: 15px;
+  --fs-section-title: calc(52 * var(--dpx));
+  --lh-section-title: 1.02;
+  --fs-section-subtitle: calc(36 * var(--dpx));
+  --lh-section-subtitle: 1.1;
+  --fs-body-lg: calc(24.2 * var(--dpx));
+  --lh-body-lg: 1.4;
+
+  /* ---------- Espaçamentos e medidas do layout (px do design) */
+  --gutter: calc(77 * var(--dpx));
+  /* Largura máxima do conteúdo e margem lateral (nav e Hero). */
+  --container: 1280px;
+  --page-pad: clamp(20px, 5.5vw, 80px);
+  /* A barra é mais larga que o conteúdo (pedido do cliente): logo mais à
+     esquerda e botões mais à direita, sem deixar as laterais vazias. */
+  --nav-max: 1600px;
+  --nav-pad-x: clamp(20px, 2.4vw, 48px);
+  --button-height: calc(65 * var(--dpx));
+  --button-pad-x: calc(14 * var(--dpx));
+  --button-border: max(2px, calc(2.5 * var(--dpx)));
+  /* Botões em pílula, como no layout de 2026-12-30. */
+  --button-radius: 999px;
+  /* Painéis e cards (painel da foto do Hero, cards de aprovados): um raio só
+   * para o site todo. */
+  --panel-radius: clamp(12px, 1.2vw, 18px);
+  /* ---------- Hero: espaços verticais */
+  --hero-pad-top: clamp(40px, 6vw, 88px);
+  --hero-lead-gap: 20px;
+  --hero-actions-gap: 28px;
+  --hero-btn-h: 50px;
+  /* Do botão até o topo das cabeças. */
+  --hero-gap-base: clamp(40px, 5vw, 72px);
+  /* Altura de tudo acima da foto: barra + respiro + título (2 linhas, mais a
+     folga das descendentes do degradê) + subtítulo (2 linhas) + botão +
+     respiro. Usada para a borda da tela cortar a foto no ponto certo (abaixo). */
+  --hero-above-photo: calc(
+    var(--nav-height) + var(--hero-pad-top) + var(--fs-hero-title) * (2 * var(--lh-hero-title) + 0.08) +
+      var(--hero-lead-gap) + var(--fs-hero-lead) * 2 * var(--lh-hero-lead) + var(--hero-actions-gap) +
+      var(--hero-btn-h) + var(--hero-gap-base)
+  );
+
+  /* Foto do Hero: painel de até 1200 px, proporção 3,38 : 1 (altura = largura
+     ÷ 3,38). Na primeira tela, a borda de baixo da tela CORTA o painel de
+     propósito (pedido do cliente, 2026-12-30): mostra que há mais página e
+     convida a rolar. O tamanho também segue a altura da tela para o corte
+     cair sempre no mesmo ponto: aparecem as cabeças (--hero-heads) e 70% do
+     painel (--hero-fold-cut), na altura dos rostos da fileira da frente.
+     Em telas largas e baixas o limite é a largura (1200 px), e aparece mais.
+     O termo (100vw - 24px) / 1,15 deixa espaço, dos dois lados, para os xis
+     à esquerda do painel (passam 0,075 da largura dele) mais 12 px até a
+     borda da tela. Nunca menor que 560 px.
+     (Versão anterior, com a foto inteira e todos os xis acima da borda:
+     limite (100svh - above - 20px) / 1,303 × 3,38, e título e respiros
+     encolhendo com svh.) */
+  --hero-fold-cut: 0.7;
+  --hero-panel-w: max(
+    min(
+      1200px,
+      100vw - 2 * var(--page-pad),
+      (100vw - 24px) / 1.15,
+      (100svh - var(--hero-above-photo)) / (var(--hero-heads) + var(--hero-fold-cut)) * 3.38
+    ),
+    min(560px, 100vw - 2 * var(--page-pad))
+  );
+  --hero-frame-h: calc(var(--hero-panel-w) / 3.38);
+  /* Largura DESENHADA do retângulo azul: a base acima mais 16% da altura dele
+     de cada lado (pedido do cliente, 2026-12-30: "estender um pouco na
+     horizontal"). Só o retângulo cresce: altura, foto dos estudantes e o
+     corte da primeira tela continuam pela base (--hero-panel-w). Nunca passa
+     das margens da página. */
+  --hero-panel-wide: min(var(--hero-panel-w) + var(--hero-frame-h) * 0.32, 100vw - 2 * var(--page-pad));
+  --hero-heads: 0.135;
+  /* Xis decorativos do painel: unidade = altura do painel no desktop (pela
+     largura, também no celular). --hero-x-below = quanto o grupo de baixo
+     passava da base do painel; o grupo está fora por enquanto, mas a
+     distância até os aprovados continua contando com ele (vai voltar). */
+  --hero-x-unit: calc(var(--hero-panel-w) / 3.38);
+  --hero-x-below: calc(var(--hero-x-unit) * 0.168);
+  /* Respiro do botão "Fazer a mentoria" até o topo do painel azul; o mesmo
+     vale do painel até a corrente de aprovados (pedido do cliente). */
+  --hero-photo-gap: calc(var(--hero-gap-base) + var(--hero-frame-h) * var(--hero-heads));
+  /* ~188 px a 1440 px, como no print. */
+  --approved-card-w: clamp(156px, 13vw, 220px);
+  /* Navegação fixa no topo (sem sombra). */
+  --nav-height: 76px;
+
+  /* ---------- Movimento */
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --dur-button: 300ms;
+  /* Hover de botões e links da barra: cresce rápido; os vizinhos se
+     afastam mais (10 px) e mais devagar, numa curva suave e longa (pedido
+     do cliente: mais visível e mais fluido). */
+  --dur-btn-grow: 240ms;
+  --dur-btn-push: 480ms;
+  --ease-push: cubic-bezier(0.25, 1, 0.5, 1);
+  --btn-grow: 1.05;
+  /* "Fazer a mentoria" cresce mais que os outros botões. */
+  --btn-grow-strong: 1.08;
+  --btn-push: 10px;
+  --dur-nav: 520ms;
+  --dur-dim: 700ms;
+
+  /* ---------- Mapa 3D entre o Hero e a seção 2 (caixa 2D que o contém).
+     Proporção fixa 640:420; aumentado ~15% a pedido do cliente. */
+  --map-w: calc(736 * var(--dpx));
+  --map-h: calc(483 * var(--dpx));
+
+  /* ---------- Camadas (z-index) */
+  --z-section: 1;
+  /* Mapa 3D: acima das duas seções que ele atravessa. */
+  --z-bridge: 2;
+  --z-dim: 5;
+  --z-nav: 50;
+  --z-menu: 60;
+}
+
+/* Tablet */
+@media (max-width: 1023px) {
+  :root {
+    --dpx: calc(100vw / 1024);
+    --gutter: clamp(24px, 5vw, 48px);
+    --map-w: min(644px, 82vw);
+    --map-h: min(423px, 54vw);
+    --fs-button: 18px;
+    --button-height: 56px;
+    --button-pad-x: 18px;
+    --fs-section-title: clamp(32px, 5.2vw, 46px);
+    --fs-section-subtitle: clamp(22px, 3.6vw, 32px);
+    --fs-body-lg: 19px;
+    --nav-height: 64px;
+  }
+}
+
+/* Celular */
+@media (max-width: 639px) {
+  :root {
+    --gutter: 22px;
+    --panel-radius: 16px;
+    /* Celular: painel na largura toda e mais alto; a foto é cortada nas
+       laterais (a regra da altura da tela fica só para telas maiores). */
+    --hero-panel-w: calc(100vw - 2 * var(--page-pad));
+    --hero-frame-h: calc(var(--hero-panel-w) * 0.52);
+    --hero-panel-wide: var(--hero-panel-w);
+    --map-w: 96vw;
+    --map-h: 63vw;
+    --fs-button: 17px;
+    --button-height: 52px;
+    --fs-section-title: clamp(28px, 8.2vw, 36px);
+    --fs-section-subtitle: clamp(19px, 5.6vw, 24px);
+    --fs-body-lg: 17px;
+  }
+}

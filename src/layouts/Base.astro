@@ -1,0 +1,48 @@
+---
+import { Font } from 'astro:assets';
+import { CONTENT } from '../config/content';
+import '../styles/global.css';
+---
+
+<!doctype html>
+<html lang={CONTENT.meta.lang}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{CONTENT.meta.title}</title>
+    <meta name="description" content={CONTENT.meta.description} />
+    <meta name="theme-color" content="#0080ff" />
+    <meta property="og:type" content="website" />
+    <meta property="og:locale" content="pt_BR" />
+    <meta property="og:title" content={CONTENT.meta.title} />
+    <meta property="og:description" content={CONTENT.meta.description} />
+    <link rel="icon" type="image/png" href="/favicon.png" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <!-- Pré-carrega só os pesos visíveis na primeira dobra (sem bloquear o resto). -->
+    <Font cssVariable="--font-brand" preload={[{ weight: 500 }, { weight: 600 }]} />
+  </head>
+  <body>
+    <a class="skip-link" href="#conteudo">
+      {CONTENT.a11y.skipToContent}
+    </a>
+    <slot />
+  </body>
+</html>
+
+<style>
+  .skip-link {
+    position: absolute;
+    top: 8px;
+    left: 8px;
+    z-index: 100;
+    padding: 10px 16px;
+    background: var(--color-navy);
+    color: var(--color-white);
+    font-size: 16px;
+    transform: translateY(-200%);
+  }
+
+  .skip-link:focus-visible {
+    transform: none;
+  }
+</style>
