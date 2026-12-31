@@ -29,6 +29,16 @@ Na primeira vez, instale o navegador dos testes com `npx playwright install chro
 
 ---
 
+## Publicação (GitHub Pages)
+
+O site está em <https://lucas-calixto-lemos.github.io/omapamentoria-landing-page/>.
+
+- **Como publicar:** é automático. Cada push na `main` roda `.github/workflows/deploy.yml`, que verifica (lint e testes), monta o site e publica. Também dá para rodar na mão, na aba **Actions** do GitHub → "Publicar no GitHub Pages" → **Run workflow**.
+- **Subpasta:** no Pages o site fica em `/omapamentoria-landing-page/`. O workflow passa `SITE_URL` e `SITE_BASE` para o build, e o Astro ajusta todos os endereços. Sem essas variáveis (dev, testes, CI), o site fica na raiz. Arquivos de `public/` no HTML usam `import.meta.env.BASE_URL` (ver `Base.astro`).
+- **Ativação (uma vez só):** em Settings → Pages → Source, escolher **GitHub Actions**.
+- **Limite do Pages:** ele ignora o `_headers` gerado no build, então alguns cabeçalhos de segurança da tabela abaixo não valem lá. A CSP continua, porque o Astro também a coloca no próprio HTML. Para o site oficial, Netlify, Cloudflare Pages ou Vercel respeitam o `_headers`.
+- **Domínio próprio:** defina `SITE_URL` com ele e tire `SITE_BASE` do workflow.
+
 ## Estrutura
 
 ```

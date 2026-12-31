@@ -117,8 +117,12 @@ const devImagesNoCache: Plugin = {
 };
 
 export default defineConfig({
-  // Defina quando houver domínio (usado em URLs canônicas/OG).
-  // site: 'https://www.exemplo.com.br',
+  // Endereço público e subpasta. Vêm do build de publicação (workflow
+  // deploy.yml: GitHub Pages em https://lucas-calixto-lemos.github.io/omapamentoria-landing-page/).
+  // Sem as variáveis (dev, testes, CI), o site fica na raiz. Quando houver
+  // domínio próprio, defina SITE_URL com ele e tire SITE_BASE.
+  ...(process.env['SITE_URL'] ? { site: process.env['SITE_URL'] } : {}),
+  base: process.env['SITE_BASE'] || '/',
   devToolbar: { enabled: false },
   // Escopo de CSS por CLASSE: quando uma seção passa `class` para <Section>,
   // o Astro inclui a classe de escopo da seção. Com o padrão (atributo), os
