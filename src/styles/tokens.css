@@ -92,7 +92,10 @@
   --button-height: calc(65 * var(--dpx));
   --button-pad-x: calc(14 * var(--dpx));
   --button-border: max(2px, calc(2.5 * var(--dpx)));
-  /* Botões em pílula, como no layout de 2026-12-30. */
+  /* Botões e toggles em pílula (raio máximo), como no layout de 2026-12-30.
+     PADRÃO do site (cliente, 2026-12-31): botões = --button-radius; todo
+     retângulo que não é botão = --panel-radius. Botões só de ícone (pausa)
+     são círculos. */
   --button-radius: 999px;
   /* Painéis e cards (painel da foto do Hero, cards de aprovados): um raio só
    * para o site todo; a janela da foto do card usa o raio concêntrico a ele.

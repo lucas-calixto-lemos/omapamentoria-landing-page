@@ -5,4 +5,8 @@
  * apagado: a regra em styles/square.css só sobrepõe os valores enquanto o
  * atributo data-square estiver no <html>.
  */
-export const SQUARE_CORNERS = true;
+// Desligado (2026-12-31): o cliente viu o teste e preferiu os botões em
+// pílula (raio máximo) e todos os retângulos com o mesmo raio, --panel-radius
+// (tokens.css). Os dois padrões estão nos tokens --button-radius e
+// --panel-radius.
+export const SQUARE_CORNERS = false;
