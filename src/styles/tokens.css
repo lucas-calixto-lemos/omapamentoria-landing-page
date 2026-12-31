@@ -93,8 +93,10 @@
   /* Botões em pílula, como no layout de 2026-12-30. */
   --button-radius: 999px;
   /* Painéis e cards (painel da foto do Hero, cards de aprovados): um raio só
-   * para o site todo. */
-  --panel-radius: clamp(12px, 1.2vw, 18px);
+   * para o site todo; dentro do card (a janela da foto) vale o mesmo raio.
+   * Menos arredondado a pedido do cliente (2026-12-31; antes
+   * clamp(12px, 1.2vw, 18px), e 16px no celular). */
+  --panel-radius: clamp(8px, 0.75vw, 12px);
   /* ---------- Hero: espaços verticais */
   --hero-pad-top: clamp(40px, 6vw, 88px);
   --hero-lead-gap: 20px;
@@ -208,7 +210,7 @@
 @media (max-width: 639px) {
   :root {
     --gutter: 22px;
-    --panel-radius: 16px;
+    --panel-radius: 10px;
     /* Celular: painel na largura toda e mais alto; a foto é cortada nas
        laterais (a regra da altura da tela fica só para telas maiores). */
     --hero-panel-w: calc(100vw - 2 * var(--page-pad));

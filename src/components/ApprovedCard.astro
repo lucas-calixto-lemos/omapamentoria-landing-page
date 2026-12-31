@@ -20,7 +20,8 @@
  * versão 3d, com degraus que o cliente não quis).
  *
  * Medidas em `--u` = 1/360 da largura do card: mude só `--approved-card-w`
- * (tokens.css) e tudo acompanha. O canto é o MESMO do painel do Hero.
+ * (tokens.css) e tudo acompanha. Todos os cantos (card e janela da foto)
+ * usam o MESMO raio do painel do Hero, a pedido do cliente.
  */
 import type { ImageMetadata } from 'astro';
 import { Image } from 'astro:assets';
@@ -240,7 +241,7 @@ const SHOW_BASE = false;
     position: absolute;
     inset: 0 calc(7 * var(--u)) calc(14 * var(--u)) calc(5 * var(--u));
     height: auto;
-    border-radius: calc(var(--panel-radius) * 0.9);
+    border-radius: var(--panel-radius);
   }
 
   .card[data-variant='3d'] .card__band {
@@ -251,7 +252,7 @@ const SHOW_BASE = false;
   .card[data-variant='3d'] .card__photo {
     inset: calc(10 * var(--u)) calc(10 * var(--u)) auto;
     height: calc(322 * var(--u));
-    border-radius: calc(var(--panel-radius) * 0.85);
+    border-radius: var(--panel-radius);
   }
 
   .card[data-variant='3d'] .card__text {
