@@ -2,16 +2,20 @@
  * atributo `data-grid` no <html> (config/grid.ts; no dev, o "O" do logo).
  *
  * Como na referência:
- * - duas linhas verticais, do fim da barra até o fim da página, nas bordas
- *   do painel da foto do Hero (a peça mais larga): o conteúdo fica "dentro"
- *   delas. Ficam no FUNDO (imagem de fundo do body e das seções brancas),
+ * - duas linhas verticais, do fim da barra até o fim da página, por FORA do
+ *   painel da foto do Hero (a peça mais larga), com um respiro
+ *   (--grid-gap): retângulo nenhum encosta nas linhas, como os cards e o
+ *   banner da referência, que ficam ~20 px para dentro delas. Ficam no FUNDO (imagem de fundo do body e das seções brancas),
  *   então nada da página é coberto por elas;
- * - linhas horizontais de ponta a ponta da tela: embaixo da barra, na base
- *   do Hero (que é a base do painel) e em volta da faixa de cards (essa
- *   fica em Aprovados.astro).
+ * - linhas horizontais de ponta a ponta da tela, só nos limites entre
+ *   blocos e sem encostar em retângulos: embaixo da barra e em volta da
+ *   faixa de cards (essa fica em Aprovados.astro), como a faixa de logos da
+ *   referência. Na base do Hero NÃO: ali a linha colava na base do painel.
  * Tudo sem mexer no layout: box-shadow e imagem de fundo, nada de borda. */
 :root {
-  --grid-x: var(--hero-panel-wide);
+  /* Respiro entre as linhas verticais e o painel (referência: ~20 px). */
+  --grid-gap: clamp(10px, 1.4vw, 20px);
+  --grid-x: calc(var(--hero-panel-wide) + 2 * var(--grid-gap));
   --grid-lines: none;
 }
 
@@ -41,6 +45,8 @@ html[data-grid] [data-nav] {
   background-repeat: no-repeat;
 }
 
-html[data-grid] .hero {
-  box-shadow: inset 0 -1px 0 var(--color-grid-line);
-}
+/* 1ª versão (2026-12-31): linha na base do Hero, colada na base do painel.
+ * Tirada depois das prints de referência (retângulo não encosta em linha).
+ * html[data-grid] .hero {
+ *   box-shadow: inset 0 -1px 0 var(--color-grid-line);
+ * } */
