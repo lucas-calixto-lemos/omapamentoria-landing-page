@@ -93,7 +93,7 @@
   /* Botões em pílula, como no layout de 2026-12-30. */
   --button-radius: 999px;
   /* Painéis e cards (painel da foto do Hero, cards de aprovados): um raio só
-   * para o site todo; dentro do card (a janela da foto) vale o mesmo raio.
+   * para o site todo; a janela da foto do card usa o raio concêntrico a ele.
    * Menos arredondado a pedido do cliente (2026-12-31, duas vezes; antes
    * clamp(12px, 1.2vw, 18px) e 16px no celular; depois clamp(8px, 0.75vw,
    * 12px) e 10px). */

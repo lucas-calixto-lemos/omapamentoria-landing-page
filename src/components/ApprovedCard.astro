@@ -20,8 +20,8 @@
  * versão 3d, com degraus que o cliente não quis).
  *
  * Medidas em `--u` = 1/360 da largura do card: mude só `--approved-card-w`
- * (tokens.css) e tudo acompanha. Todos os cantos (card e janela da foto)
- * usam o MESMO raio do painel do Hero, a pedido do cliente.
+ * (tokens.css) e tudo acompanha. O canto do card é o MESMO do painel do
+ * Hero; o da janela da foto é concêntrico a ele (raio menos a margem).
  */
 import type { ImageMetadata } from 'astro';
 import { Image } from 'astro:assets';
@@ -252,7 +252,11 @@ const SHOW_BASE = false;
   .card[data-variant='3d'] .card__photo {
     inset: calc(10 * var(--u)) calc(10 * var(--u)) auto;
     height: calc(322 * var(--u));
-    border-radius: var(--panel-radius);
+    /* Canto concêntrico com o do card: raio de fora menos a margem. Com o
+     * mesmo raio nos dois, a borda azul engrossava na curva e a janela
+     * parecia desalinhada (o cliente notou, 2026-12-31). Assim a faixa azul
+     * tem a mesma espessura em volta toda. */
+    border-radius: max(1px, calc(var(--panel-radius) - 10 * var(--u)));
   }
 
   .card[data-variant='3d'] .card__text {
