@@ -28,6 +28,7 @@ import { Picture } from 'astro:assets';
 import '../../assets/hero/geometry.css';
 import geometry from '../../assets/hero/geometry.json';
 import students from '../../assets/hero/students-hero.png';
+import { MAPA_PATH, MAPA_VIEWBOX } from '../../components/brand/mapa-wordmark';
 import { X_PATH } from '../../components/brand/x-art';
 import Bot from '../../components/bot/Bot.astro';
 import Button from '../../components/Button.astro';
@@ -54,6 +55,11 @@ const SHOW_X = false;
  *  componente (components/bot/) e a coreografia (hero-bot.ts) continuam;
  *  volte para `true` para mostrar. Sem o SVG, initHeroBot não faz nada. */
 const SHOW_BOT = false;
+/** "MAPA" da headline desenhado com as letras do logotipo (pedido do cliente,
+ *  2026-12-31), em vez da fonte do site. Vetorizado do logo em PNG por
+ *  scripts/media/vectorize_mapa.py. `false` volta o "MAPA" em texto. */
+const LOGO_MAPA = true;
+const LOGO_WORD = 'MAPA';
 const X_SIZE = 8.3;
 const X_STEP_X = 11.9;
 const X_STEP_Y = 11.4;
@@ -126,7 +132,25 @@ const widths = [640, 960, 1280, 1680, 2100, geometry.frame.width];
 <Section id={SECTION_IDS.inicio} class="hero">
   <div class="hero__copy">
     <h1 class="hero__title">
-      {hero.title.map((part) => (part.accent ? <span class="hero__accent">{part.text}</span> : part.text))}
+      {hero.title.map((part) => {
+        if (part.accent) return <span class="hero__accent">{part.text}</span>;
+        const at = part.text.indexOf(LOGO_WORD);
+        if (!LOGO_MAPA || at < 0) return part.text;
+        // A palavra continua no texto para leitores de tela e para quem copia;
+        // na tela aparece o desenho do logo.
+        return (
+          <>
+            {part.text.slice(0, at)}
+            <span class="hero__logo-word">
+              <svg class="hero__logo-svg" viewBox={MAPA_VIEWBOX} aria-hidden="true" focusable="false">
+                <path d={MAPA_PATH} fill-rule="evenodd"></path>
+              </svg>
+              <span class="visually-hidden">{LOGO_WORD}</span>
+            </span>
+            {part.text.slice(at + LOGO_WORD.length)}
+          </>
+        );
+      })}
       {/* 2ª versão: 2 xis depois de "aprovação", no trecho do degradê (85–90% e
        * 91,5–96%). Tirados a pedido do cliente ("ficou um pouco confuso"); o
        * tom claro deles foi para os xis do painel. Era, dentro do span:
@@ -265,6 +289,22 @@ const widths = [640, 960, 1280, 1680, 2100, geometry.frame.width];
     font-weight: var(--fw-semibold);
     line-height: var(--lh-hero-title);
     letter-spacing: -0.025em;
+  }
+
+  /* "MAPA" com as letras do logotipo: altura = altura das maiúsculas da
+   * fonte do título (Poppins ~0,7 em), apoiado na linha de base, na cor do
+   * título. */
+  .hero__logo-word {
+    white-space: nowrap;
+  }
+
+  .hero__logo-svg {
+    display: inline-block;
+    width: auto;
+    max-width: none;
+    height: 0.7em;
+    vertical-align: 0;
+    fill: currentColor;
   }
 
   /* "aprovação" na linha de baixo, em degradê do azul do logo para um azul
