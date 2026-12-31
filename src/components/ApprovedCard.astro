@@ -36,9 +36,14 @@ interface Props {
 }
 
 const { name, course, school, photo, variant } = Astro.props;
+
+/** Base atrás da face, que fazia a espessura (o "sombreado" embaixo e dos
+ * lados). Desligada a pedido do cliente (2026-12-31): a face ocupa o card
+ * todo. `true` volta a versão com a base. */
+const SHOW_BASE = false;
 ---
 
-<article class="card" data-approved-card data-variant={variant}>
+<article class="card" data-approved-card data-variant={variant} data-base={SHOW_BASE ? '' : undefined}>
   <span class="card__depth" aria-hidden="true"></span>
   <span class="card__rim" aria-hidden="true"></span>
   <div class="card__face">
@@ -213,7 +218,7 @@ const { name, course, school, photo, variant } = Astro.props;
    * cima, e deixa à mostra uma borda fina à esquerda e à direita e uma mais
    * grossa embaixo: é ela que dá a espessura. Sem sombra realista (o
    * cliente tirou). */
-  .card[data-variant='3d'] .card__depth {
+  .card[data-variant='3d'][data-base] .card__depth {
     position: absolute;
     inset: 0;
     display: block;
@@ -227,11 +232,15 @@ const { name, course, school, photo, variant } = Astro.props;
   }
 
   .card[data-variant='3d'] .card__face {
+    background: linear-gradient(150deg, var(--card-light) 0%, var(--card-mid) 45%, var(--card-deep) 100%);
+  }
+
+  /* Com a base (SHOW_BASE): a face fica dentro dela, encostada em cima. */
+  .card[data-variant='3d'][data-base] .card__face {
     position: absolute;
     inset: 0 calc(7 * var(--u)) calc(14 * var(--u)) calc(5 * var(--u));
     height: auto;
     border-radius: calc(var(--panel-radius) * 0.9);
-    background: linear-gradient(150deg, var(--card-light) 0%, var(--card-mid) 45%, var(--card-deep) 100%);
   }
 
   .card[data-variant='3d'] .card__band {
