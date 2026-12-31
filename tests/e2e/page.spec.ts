@@ -302,11 +302,11 @@ test.describe('desktop', () => {
         after: tr(lis[3]!),
       };
     });
-    expect(state.scale).toBe('1.1');
-    expect(state.ry).toBeGreaterThan(5);
-    expect(state.rx).toBeGreaterThan(5);
-    expect(state.before).toBeLessThan(-10);
-    expect(state.after).toBeGreaterThan(10);
+    expect(state.scale).toBe('1.05');
+    expect(state.ry).toBeGreaterThan(2.5);
+    expect(state.rx).toBeGreaterThan(2.5);
+    expect(state.before).toBeLessThan(-8);
+    expect(state.after).toBeGreaterThan(8);
   });
 
   test('scroll horizontal: roda move para o lado e libera a página nas pontas', async ({ page }) => {

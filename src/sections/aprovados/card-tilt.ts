@@ -15,7 +15,7 @@
 import { clamp, prefersReducedMotion } from '../../lib/motion';
 
 /** Inclinação máxima, nas bordas do card (graus). */
-export const TILT_MAX = 9;
+export const TILT_MAX = 5;
 
 /**
  * Inclinação para o mouse em (x, y), de 0 a 1 dentro do card.

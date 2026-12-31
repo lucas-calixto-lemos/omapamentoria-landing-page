@@ -82,7 +82,9 @@ const { name, course, school, photo, variant } = Astro.props;
     height: calc(498 * var(--u));
     color: var(--color-white);
     transform: perspective(calc(900 * var(--u))) rotateX(var(--rx)) rotateY(var(--ry)) scale(var(--s));
-    transition: transform 260ms var(--ease-out);
+    /* Longa e suave (pedido do cliente: "sutil, não brusco"): cada movimento
+     * do mouse só muda o destino, e o card vai até lá devagar. */
+    transition: transform 650ms cubic-bezier(0.22, 0.8, 0.3, 1);
   }
 
   .card__face {
@@ -207,12 +209,11 @@ const { name, course, school, photo, variant } = Astro.props;
   }
 
   /* Espessura: o mesmo card, mais escuro, deslocado para baixo e para a
-   * esquerda. A sombra embaixo cresce no hover (o card "sobe"). */
+   * esquerda. Sem sombra realista (o cliente tirou, 2026-12-31): o 3D é só
+   * de cor chapada. */
   .card[data-variant='3d'] .card__depth {
     background: linear-gradient(160deg, var(--card-depth-top), var(--card-depth-bottom));
-    box-shadow: 0 calc(6 * var(--u)) calc(14 * var(--u)) rgb(0 40 120 / 0.18);
     transform: translate(calc(-8 * var(--u)), calc(10 * var(--u)));
-    transition: box-shadow 260ms var(--ease-out);
   }
 
   /* Borda de luz: aparece só como um fio claro em cima e à direita. */
@@ -306,12 +307,9 @@ const { name, course, school, photo, variant } = Astro.props;
       animation-fill-mode: backwards;
     }
 
+    /* Cresce pouco (era 1,1; o cliente achou bruto). */
     .card[data-variant='3d']:hover {
-      --s: 1.1;
-    }
-
-    .card[data-variant='3d']:hover .card__depth {
-      box-shadow: 0 calc(22 * var(--u)) calc(34 * var(--u)) rgb(0 40 120 / 0.3);
+      --s: 1.05;
     }
 
     .card[data-variant='3d']:hover .card__shine {
