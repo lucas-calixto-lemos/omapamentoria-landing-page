@@ -2,6 +2,7 @@
  * fica no próprio componente (escopo do Astro). */
 @import './tokens.css';
 @import './grid.css';
+@import './square.css';
 
 *,
 *::before,
