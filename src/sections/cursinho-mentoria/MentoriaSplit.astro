@@ -296,6 +296,11 @@ const MentorsTag = mentorsLink.tag;
     font-size: clamp(15px, 1.15vw, 18px);
     font-weight: var(--fw-text);
     line-height: 1.45;
+    /* Justificado (pedido do cliente, 2026-12-31, como no print). A largura
+     * "quadradinha" (data-tidy) continua: com as linhas já parecidas, o
+     * justificado estica pouco os espaços. */
+    text-align: justify;
+    text-align-last: left;
     text-wrap: pretty;
   }
 
