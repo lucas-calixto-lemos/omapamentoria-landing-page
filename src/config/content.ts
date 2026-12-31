@@ -37,6 +37,7 @@ export const CONTENT = {
       { label: 'Plataforma', action: 'navPlatform' },
       { label: 'Resultados', action: 'navResults' },
       { label: 'Quem somos', action: 'navAbout' },
+      { label: 'Dúvidas', action: 'navFaq' },
     ],
     studentArea: { label: 'Área do aluno', action: 'navStudentArea' },
     cta: { label: 'Fazer a mentoria', action: 'navJoin' },

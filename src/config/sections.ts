@@ -12,6 +12,7 @@ export const SECTION_IDS = {
   comoFunciona: 'como-funciona',
   quemSomos: 'quem-somos',
   resultados: 'resultados',
+  duvidas: 'duvidas',
   contato: 'contato',
 } as const;
 

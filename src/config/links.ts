@@ -32,6 +32,7 @@ export const ACTIONS = {
   navPlatform: PENDING, //    "Plataforma"       ← PENDENTE
   navResults: PENDING, //     "Resultados"       ← PENDENTE
   navAbout: PENDING, //       "Quem somos"       ← PENDENTE
+  navFaq: PENDING, //         "Dúvidas"          ← PENDENTE (seção ainda não existe)
   navStudentArea: PENDING, // "Área do aluno"    ← PENDENTE
   navJoin: PENDING, //        "Fazer a mentoria" ← PENDENTE
 
