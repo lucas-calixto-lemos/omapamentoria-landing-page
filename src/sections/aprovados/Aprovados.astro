@@ -45,6 +45,9 @@ const { approved } = CONTENT;
       </ul>
     </div>
   </div>
+  {/* Versão com grade: vidro fosco sobre os cards fora das linhas verticais,
+   * no lugar das pontas esmaecidas (styles/grid.css). */}
+  <div class="approved__glass grid-glass" aria-hidden="true"></div>
 </Section>
 
 <script>
@@ -124,6 +127,17 @@ const { approved } = CONTENT;
     pointer-events: none;
   }
 
+  .approved__glass {
+    inset: 0 0 auto;
+    height: calc(var(--approved-card-w) * 498 / 360 + 2 * var(--approved-room) + 8px);
+  }
+
+  /* Versão com grade: sem as pontas esmaecidas; quem some nas bordas é o
+   * vidro (.approved__glass). */
+  :global(html[data-grid]) .approved__strip {
+    mask-image: none;
+  }
+
   .approved__list {
     display: flex;
     gap: var(--approved-gap);
@@ -167,6 +181,10 @@ const { approved } = CONTENT;
 
     .approved__strip {
       mask-image: linear-gradient(90deg, transparent, #000 6%, #000 94%, transparent);
+    }
+
+    :global(html[data-grid]) .approved__strip {
+      mask-image: none;
     }
   }
 </style>

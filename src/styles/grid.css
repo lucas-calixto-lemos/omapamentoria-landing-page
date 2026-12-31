@@ -17,6 +17,11 @@
   --grid-gap: clamp(10px, 1.4vw, 20px);
   --grid-x: calc(var(--hero-panel-wide) + 2 * var(--grid-gap));
   --grid-lines: none;
+  /* Vidro: desfoque, véu branco (perto da linha → meio) e o fio da borda. */
+  --glass-blur: 14px;
+  --glass-tint: rgb(255 255 255 / 0.18);
+  --glass-mist: rgb(255 255 255 / 0.55);
+  --glass-edge: rgb(255 255 255 / 0.7);
 }
 
 html[data-grid] {
@@ -43,6 +48,55 @@ html[data-grid] [data-nav] {
   background-position: bottom;
   background-size: 100% 1px;
   background-repeat: no-repeat;
+}
+
+/* ---------- Peças que só existem na versão com grade ------------------
+ * As duas versões do site (com e sem grade) convivem: o cliente vai aprovar
+ * uma no fim do projeto. Tudo o que é da versão com grade fica atrás de
+ * html[data-grid]; sem o atributo, a página é a versão sem grade, intacta. */
+.grid-only,
+.grid-glass {
+  display: none;
+}
+
+html[data-grid] .grid-only {
+  display: block;
+}
+
+/* Vidro fosco (glassmorphism, referência do cliente 2026-12-31) por FORA das
+ * linhas verticais, por cima do que atravessa a grade (a faixa azul do Hero
+ * e os cards da corrente). Quem usa: um elemento .grid-glass posicionado na
+ * faixa (altura e largura da tela ficam com ele); os dois painéis de vidro
+ * são o ::before (esquerda) e o ::after (direita). O vidro desfoca o que
+ * está atrás e vai ficando branco até sumir na borda da tela. */
+html[data-grid] .grid-glass {
+  position: absolute;
+  z-index: 3;
+  display: block;
+  pointer-events: none;
+}
+
+html[data-grid] .grid-glass::before,
+html[data-grid] .grid-glass::after {
+  content: '';
+  position: absolute;
+  inset-block: 0;
+  width: calc(50% - var(--grid-x) / 2);
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(1.15);
+  backdrop-filter: blur(var(--glass-blur)) saturate(1.15);
+}
+
+html[data-grid] .grid-glass::before {
+  left: 0;
+  background: linear-gradient(to left, var(--glass-tint) 0%, var(--glass-mist) 55%, var(--color-white) 100%);
+  /* Fio de luz na borda do vidro, junto da linha da grade. */
+  box-shadow: inset -1px 0 0 var(--glass-edge);
+}
+
+html[data-grid] .grid-glass::after {
+  right: 0;
+  background: linear-gradient(to right, var(--glass-tint) 0%, var(--glass-mist) 55%, var(--color-white) 100%);
+  box-shadow: inset 1px 0 0 var(--glass-edge);
 }
 
 /* 1ª versão (2026-12-31): linha na base do Hero, colada na base do painel.
