@@ -1,6 +1,7 @@
 /* Base global: reset mínimo + comportamentos de página. Estilo de componente
  * fica no próprio componente (escopo do Astro). */
 @import './tokens.css';
+@import './grid.css';
 
 *,
 *::before,

@@ -1,0 +1,38 @@
+---
+/**
+ * Só no `npm run dev` (incluído em Nav.astro; nunca vai para o build):
+ * clicar no "O" do logo "OMAPA" liga e desliga a grade de linhas
+ * (styles/grid.css). A escolha fica salva no navegador (localStorage); sem
+ * escolha salva, vale `GRID_ON` (config/grid.ts), que é o que o site
+ * publicado mostra. Não desenha nada além da grade.
+ */
+---
+
+<script>
+  import { GRID_KEY } from '../config/grid';
+
+  /** Faixa horizontal do "O" dentro da imagem do logo (medida no PNG:
+   *  23–36,5% da largura), com 1% de folga de cada lado. */
+  const O_FROM = 0.22;
+  const O_TO = 0.375;
+
+  const root = document.documentElement;
+  const apply = (on: boolean): void => {
+    root.toggleAttribute('data-grid', on);
+  };
+
+  const saved = localStorage.getItem(GRID_KEY);
+  if (saved === 'on' || saved === 'off') apply(saved === 'on');
+
+  document.querySelector<HTMLElement>('[data-nav] .nav__brand')?.addEventListener('click', (event) => {
+    const img = (event.currentTarget as HTMLElement).querySelector('img');
+    if (!img) return;
+    const box = img.getBoundingClientRect();
+    const x = (event.clientX - box.left) / box.width;
+    if (x < O_FROM || x > O_TO) return; // fora do "O": o logo funciona normal
+    event.preventDefault();
+    const on = !root.hasAttribute('data-grid');
+    localStorage.setItem(GRID_KEY, on ? 'on' : 'off');
+    apply(on);
+  });
+</script>

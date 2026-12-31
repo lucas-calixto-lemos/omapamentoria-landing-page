@@ -32,6 +32,8 @@
   /* Cards de aprovados: faixa sobre o azul e fundo neutro atrás da foto. */
   --color-blue-band: #2b97ff;
   --color-photo: #e4e9f0;
+  /* Linhas da grade (styles/grid.css): cinza bem claro, como na referência. */
+  --color-grid-line: #e6e9ee;
   --color-scroll-thumb: #dfdfdf;
   --color-scroll-thumb-active: #cfcfcf;
   /* Cor do véu que escurece as seções quando o vídeo está em destaque. */

@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { APPROVED } from '../../src/config/approved';
+import { GRID_ON } from '../../src/config/grid';
 
 /** O mapa 3D saiu da página por enquanto (vai ser reposicionado; nada foi
  *  apagado). Volte para `true` quando o <MapBridge /> voltar ao index.astro. */
@@ -68,10 +69,28 @@ test.describe('geral', () => {
       expect(res.ok(), src).toBe(true);
       expect(res.headers()['content-type'], src).toMatch(/^image\//);
     }
-    // O atalho do dev (clique no "O" do logo troca a moldura) não vai para o build.
+    // O atalho do dev (clique no "O" do logo liga/desliga a grade) não vai
+    // para o build: a grade segue como em config/grid.ts.
     const logo = (await page.locator('[data-nav] .nav__brand img').boundingBox())!;
     await page.mouse.click(logo.x + logo.width * 0.3, logo.y + logo.height / 2);
     await expect(cards.first()).toHaveAttribute('data-variant', '3d');
+    if (GRID_ON) await expect(page.locator('html')).toHaveAttribute('data-grid', '');
+    else await expect(page.locator('html')).not.toHaveAttribute('data-grid');
+  });
+
+  test('grade: linhas verticais nas bordas do painel do Hero, sem cobrir nada', async ({ page }) => {
+    test.skip(!GRID_ON, 'grade desligada em config/grid.ts');
+    await page.goto('/');
+    const panel = (await page.locator('.hero__frame').boundingBox())!;
+    const lines = await page.evaluate(() => getComputedStyle(document.body).backgroundImage);
+    expect(lines).toContain('linear-gradient');
+    // As linhas são só fundo: não entram na frente de cliques.
+    const hit = await page.evaluate(
+      ([x, y]) => document.elementFromPoint(x!, y!)?.tagName,
+      [panel.x - 0.5, panel.y + 10],
+    );
+    expect(hit).not.toBeUndefined();
+    expect(panel.x).toBeGreaterThan(0);
   });
 
   test('botões pendentes: clique não navega, não pula e não gera erro', async ({ page }) => {

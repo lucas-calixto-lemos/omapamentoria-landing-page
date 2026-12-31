@@ -18,7 +18,7 @@ import { CONTENT } from '../../config/content';
 import { SECTION_IDS } from '../../config/sections';
 
 /** Versão usada no site publicado (2026-12-31: a 3d, da referência do
- *  cliente). No dev, clicar no "O" do logo alterna as três (VariantSwitch.astro). */
+ *  cliente). As outras ficam no componente (VariantSwitch.astro, hoje fora de uso). */
 const VARIANT: ApprovedCardVariant = '3d';
 
 const photos = import.meta.glob<{ default: ImageMetadata }>('../../assets/aprovados/*.webp', { eager: true });
@@ -109,6 +109,21 @@ const { approved } = CONTENT;
   /* O espaço depois do último card faz parte da lista: assim cada lista
    * (original e cópias) tem exatamente a largura que a trilha anda. Folga
    * vertical para o zoom do hover não ser cortado. */
+  /* Grade (styles/grid.css): uma linha de ponta a ponta em cima e outra
+   * embaixo da faixa, à mesma distância dos cards (a folga --approved-room +
+   * 4 px), como a faixa de logos da referência. Atrás dos cards. */
+  :global(html[data-grid]) .approved::before {
+    content: '';
+    position: absolute;
+    inset: 0 0 auto;
+    z-index: -1;
+    height: calc(var(--approved-card-w) * 498 / 360 + 2 * var(--approved-room) + 8px);
+    box-shadow:
+      inset 0 1px 0 var(--color-grid-line),
+      inset 0 -1px 0 var(--color-grid-line);
+    pointer-events: none;
+  }
+
   .approved__list {
     display: flex;
     gap: var(--approved-gap);

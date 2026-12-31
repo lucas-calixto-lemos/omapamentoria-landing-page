@@ -1,0 +1,46 @@
+/* Grade de linhas finas (referência do cliente, 2026-12-31). Liga com o
+ * atributo `data-grid` no <html> (config/grid.ts; no dev, o "O" do logo).
+ *
+ * Como na referência:
+ * - duas linhas verticais, do fim da barra até o fim da página, nas bordas
+ *   do painel da foto do Hero (a peça mais larga): o conteúdo fica "dentro"
+ *   delas. Ficam no FUNDO (imagem de fundo do body e das seções brancas),
+ *   então nada da página é coberto por elas;
+ * - linhas horizontais de ponta a ponta da tela: embaixo da barra, na base
+ *   do Hero (que é a base do painel) e em volta da faixa de cards (essa
+ *   fica em Aprovados.astro).
+ * Tudo sem mexer no layout: box-shadow e imagem de fundo, nada de borda. */
+:root {
+  --grid-x: var(--hero-panel-wide);
+  --grid-lines: none;
+}
+
+html[data-grid] {
+  --grid-lines: linear-gradient(
+    90deg,
+    transparent calc(50% - var(--grid-x) / 2 - 1px),
+    var(--color-grid-line) 0 calc(50% - var(--grid-x) / 2),
+    transparent 0 calc(50% + var(--grid-x) / 2),
+    var(--color-grid-line) 0 calc(50% + var(--grid-x) / 2 + 1px),
+    transparent 0
+  );
+}
+
+/* As seções têm fundo branco próprio: repetem as linhas por cima dele. Todas
+ * ocupam a largura toda, então os 50% caem no mesmo lugar que no body. */
+html[data-grid] :is(body, .section) {
+  background-image: var(--grid-lines);
+}
+
+/* Na barra, a linha é um fundo de 1 px na base (não sombra: a barra fica
+ * sem sombra, pedido do cliente). */
+html[data-grid] [data-nav] {
+  background-image: linear-gradient(var(--color-grid-line), var(--color-grid-line));
+  background-position: bottom;
+  background-size: 100% 1px;
+  background-repeat: no-repeat;
+}
+
+html[data-grid] .hero {
+  box-shadow: inset 0 -1px 0 var(--color-grid-line);
+}

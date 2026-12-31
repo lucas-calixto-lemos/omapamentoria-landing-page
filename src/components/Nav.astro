@@ -10,7 +10,8 @@ import { Image } from 'astro:assets';
 import logo from '../assets/brand/logo-color.png';
 import { CONTENT } from '../config/content';
 import { resolveAction } from '../lib/destination';
-import VariantSwitch from '../sections/aprovados/VariantSwitch.astro';
+import GridSwitch from './GridSwitch.astro';
+// import VariantSwitch from '../sections/aprovados/VariantSwitch.astro';
 import Button from './Button.astro';
 import NavLink from './NavLink.astro';
 
@@ -75,8 +76,11 @@ const { nav, brand } = CONTENT;
   </dialog>
 </header>
 
-{/* Só no dev: clicar no "O" do logo troca a moldura dos cards. */}
-{import.meta.env.DEV && <VariantSwitch />}
+{/* Só no dev: clicar no "O" do logo liga e desliga a grade de linhas.
+ * Antes ele trocava a versão dos cards (VariantSwitch, guardado; a 3d
+ * ficou definida em 2026-12-31). */}
+{import.meta.env.DEV && <GridSwitch />}
+{/* {import.meta.env.DEV && <VariantSwitch />} */}
 
 <script>
   import { initNav } from './nav';
