@@ -1,35 +1,43 @@
 /**
  * Movimento do Hero ao rolar.
  *
- * 1. Parallax de saída: o palco (texto, botões, foto) desce a uma fração da
- *    velocidade do scroll. Visualmente ele "fica para trás" e entra por baixo
- *    da seção seguinte, que rola normalmente por cima.
- * 2. Profundidade: dentro do palco, a camada dos estudantes sobe em relação
- *    ao painel (o painel fica parado na moldura).
- * 3. Parallax de mouse (só com mouse/trackpad): estudantes e painel se
+ * 1. Profundidade: a camada dos estudantes sobe em relação ao painel (o
+ *    painel fica parado na moldura).
+ * 2. Parallax de mouse (só com mouse/trackpad): estudantes e painel se
  *    deslocam poucos px em sentidos opostos, seguindo o ponteiro com atraso
  *    suave. Bem sutil, a pedido do cliente.
  *
- * Palco e estudantes são elementos diferentes, então os efeitos se somam; o
- * deslocamento de mouse entra no MESMO transform dos estudantes que a
+ * O Hero em si rola normalmente: o parallax de saída (o conteúdo descendo
+ * mais devagar e entrando por baixo da seção seguinte) saiu a pedido do
+ * cliente. Ficaram só os efeitos da foto.
+ *
+ * O deslocamento de mouse entra no MESMO transform dos estudantes que a
  * profundidade (um único lugar escreve esse transform: `paint`).
  * Só `transform`: nada de reflow durante o scroll.
  */
 import { clamp, onScrollFrame, watchReducedMotion } from '../../lib/motion';
 
-/** Fração do scroll que o palco acompanha (0 = rola normal; 1 = fica fixo). */
-export const PARALLAX_RATE = 0.28;
 /** Subida dos estudantes por px rolado. */
 export const DEPTH_RATE = 0.075;
 /** Subida máxima dos estudantes, como fração da altura da moldura
  *  (34 px num quadro de 270 px no design). Precisa ser MENOR que a sobra
- *  da camada abaixo da moldura (FOOTROOM em photo_pipeline.py ≈ 29% da
- *  moldura); senão apareceria um vão na base. Há teste unitário disso. */
+ *  da camada abaixo do painel (ver STUDENTS_*); senão apareceria um vão na
+ *  base. Há teste unitário disso. */
 export const DEPTH_MAX_RATIO = 34 / 270;
 
-/** Quanto os estudantes descem no painel (fração da moldura): mesmo valor de
- *  --students-drop em Hero.astro. Gasta parte da sobra abaixo da moldura. */
-export const STUDENTS_DROP_RATIO = 0.045;
+/** Montagem da foto no painel, como no print de 2026-12-30 (mesmos valores
+ *  de --students-scale e --students-lift em Hero.astro):
+ *  - SCALE: a camada é um pouco maior que o painel, para os braços passarem
+ *    das laterais;
+ *  - LIFT: quanto o topo da camada fica acima do topo do painel, em alturas
+ *    do painel (as cabeças passam ~13% do painel). */
+export const STUDENTS_SCALE = 1.055;
+export const STUDENTS_LIFT = 0.19;
+
+/** Sobra da camada abaixo da base do painel, em alturas do painel. */
+export function studentsFootroom(studentsHeightRatio: number): number {
+  return studentsHeightRatio * STUDENTS_SCALE - STUDENTS_LIFT - 1;
+}
 
 /** Deslocamento máximo pelo mouse, em px do design (estudantes / painel).
  *  Sentidos opostos dão a sensação de profundidade com pouco movimento. */
@@ -51,24 +59,16 @@ export function pointerTarget(
   };
 }
 
-export function heroOffsets(
-  scrollY: number,
-  heroHeight: number,
-  frameHeight: number,
-): { stage: number; depth: number } {
+export function heroOffsets(scrollY: number, heroHeight: number, frameHeight: number): { depth: number } {
   const y = clamp(scrollY, 0, heroHeight);
-  return {
-    stage: y * PARALLAX_RATE,
-    depth: -Math.min(y * DEPTH_RATE, DEPTH_MAX_RATIO * frameHeight),
-  };
+  return { depth: -Math.min(y * DEPTH_RATE, DEPTH_MAX_RATIO * frameHeight) };
 }
 
 export function initHeroMotion(hero: HTMLElement): void {
-  const stage = hero.querySelector<HTMLElement>('[data-hero-stage]');
   const people = hero.querySelector<HTMLElement>('[data-hero-depth]');
   const frame = hero.querySelector<HTMLElement>('[data-hero-frame]');
   const panels = hero.querySelectorAll<HTMLElement>('[data-hero-panel]');
-  if (!stage || !people || !frame) return;
+  if (!people || !frame) return;
 
   let heroHeight = 0;
   let frameHeight = 0;
@@ -145,7 +145,6 @@ export function initHeroMotion(hero: HTMLElement): void {
       mouse.x = target.x = 0;
       mouse.y = target.y = 0;
       depth = 0;
-      stage.style.transform = '';
       people.style.transform = '';
       panels.forEach((el) => {
         el.style.transform = '';
@@ -155,9 +154,7 @@ export function initHeroMotion(hero: HTMLElement): void {
 
   onScrollFrame(({ scrollY }) => {
     if (!enabled || scrollY > heroHeight * 1.2) return;
-    const { stage: s, depth: d } = heroOffsets(scrollY, heroHeight, frameHeight);
-    stage.style.transform = `translate3d(0, ${s.toFixed(2)}px, 0)`;
-    depth = d;
+    depth = heroOffsets(scrollY, heroHeight, frameHeight).depth;
     paint();
   });
 }

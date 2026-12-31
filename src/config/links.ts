@@ -21,17 +21,19 @@ export type Destination =
 
 export const ACTIONS = {
   // ---- Hero
-  heroPrimary: PENDING, // "Quero fazer a mentoria"  ← PENDENTE
-  heroSecondary: PENDING, // "Como funciona"          ← PENDENTE (provável: seção Como funciona)
+  heroPrimary: PENDING, // "Fazer a mentoria" ← PENDENTE (vai abrir o WhatsApp: link https://wa.me/...)
 
   // ---- Navegação
-  navHome: { kind: 'section', id: SECTION_IDS.inicio }, // ícone + "Início"
-  navWhatIs: { kind: 'section', id: SECTION_IDS.oQueE }, // "O que é"
-  navHowItWorks: PENDING, // "Como funciona" ← PENDENTE (seção ainda não existe)
-  navAbout: PENDING, //      "Quem somos"    ← PENDENTE
-  navResults: PENDING, //    "Resultados"    ← PENDENTE
-  navContact: PENDING, //    "Contato"       ← PENDENTE
-  navJoin: PENDING, //       "Faça parte"    ← PENDENTE
+  navHome: { kind: 'section', id: SECTION_IDS.inicio }, // logo
+  // "O que é": a seção está fora da página por enquanto. Ao voltar, use
+  // { kind: 'section', id: SECTION_IDS.oQueE }.
+  navWhatIs: PENDING, //      "O que é"
+  navHowItWorks: PENDING, //  "Como funciona"    ← PENDENTE (seção ainda não existe)
+  navPlatform: PENDING, //    "Plataforma"       ← PENDENTE
+  navResults: PENDING, //     "Resultados"       ← PENDENTE
+  navAbout: PENDING, //       "Quem somos"       ← PENDENTE
+  navStudentArea: PENDING, // "Área do aluno"    ← PENDENTE
+  navJoin: PENDING, //        "Fazer a mentoria" ← PENDENTE
 
   // ---- Vídeo
   watchFullVideo: {

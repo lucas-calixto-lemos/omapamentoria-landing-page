@@ -5,6 +5,7 @@
  */
 export const SECTION_IDS = {
   inicio: 'inicio',
+  aprovados: 'aprovados',
   oQueE: 'o-que-e',
   video: 'video',
   // Previstas no menu, ainda sem seção construída:
@@ -20,6 +21,8 @@ export type SectionId = (typeof SECTION_IDS)[keyof typeof SECTION_IDS];
  *  para uma seção fora desta lista. Atualize ao criar uma seção nova. */
 export const BUILT_SECTIONS: readonly SectionId[] = [
   SECTION_IDS.inicio,
-  SECTION_IDS.oQueE,
-  SECTION_IDS.video,
+  SECTION_IDS.aprovados,
+  // Fora da página por enquanto (ver index.astro):
+  // SECTION_IDS.oQueE,
+  // SECTION_IDS.video,
 ];

@@ -1,4 +1,15 @@
 import { expect, test, type Page } from '@playwright/test';
+import { APPROVED } from '../../src/config/approved';
+
+/** O mapa 3D saiu da página por enquanto (vai ser reposicionado; nada foi
+ *  apagado). Volte para `true` quando o <MapBridge /> voltar ao index.astro. */
+const MAP_ON_PAGE = false;
+/** "O que é" e o Vídeo também saíram da página por enquanto (só Hero +
+ *  aprovados). Volte para `true` quando voltarem ao index.astro. */
+const WHAT_IS_ON_PAGE = false;
+const VIDEO_ON_PAGE = false;
+/** Bot fora do Hero por enquanto (SHOW_BOT em Hero.astro). */
+const BOT_ON_PAGE = false;
 
 /** Falha o teste se houver qualquer erro no console ou exceção na página
  *  (inclui violações de CSP, que o Chrome reporta como erro de console). */
@@ -40,6 +51,29 @@ test.describe('geral', () => {
     expect(overflow).toBeLessThanOrEqual(0);
   });
 
+  test('aprovados: todos os cards com foto carregada; atalho de moldura fora do build', async ({ page }) => {
+    await page.goto('/');
+    await scrollToY(page, await sectionTop(page, 'aprovados'));
+    // Só a lista original (as cópias da corrente são decorativas).
+    const cards = page.locator('[data-marquee-group] [data-approved-card]');
+    await expect(cards).toHaveCount(APPROVED.length);
+    // A corrente nunca para, então não dá para rolar até cada card: baixamos
+    // a foto de cada um direto.
+    for (let i = 0; i < APPROVED.length; i++) {
+      const src = await cards
+        .nth(i)
+        .locator('img')
+        .evaluate((el: HTMLImageElement) => el.currentSrc || el.src);
+      const res = await page.request.get(src);
+      expect(res.ok(), src).toBe(true);
+      expect(res.headers()['content-type'], src).toMatch(/^image\//);
+    }
+    // O atalho do dev (clique no "O" do logo troca a moldura) não vai para o build.
+    const logo = (await page.locator('[data-nav] .nav__brand img').boundingBox())!;
+    await page.mouse.click(logo.x + logo.width * 0.3, logo.y + logo.height / 2);
+    await expect(cards.first()).toHaveAttribute('data-variant', 'full');
+  });
+
   test('botões pendentes: clique não navega, não pula e não gera erro', async ({ page }) => {
     const errors = trackErrors(page);
     await page.goto('/');
@@ -61,6 +95,7 @@ test.describe('geral', () => {
   });
 
   test('"Assistir vídeo completo" abre o Instagram em nova aba com rel seguro', async ({ page }) => {
+    test.skip(!VIDEO_ON_PAGE, 'vídeo fora da página por enquanto');
     await page.goto('/');
     const link = page.locator('[data-action="watchFullVideo"]');
     await expect(link).toHaveAttribute('href', /instagram\.com\/reel\/DgoAs7kzTln/);
@@ -69,49 +104,162 @@ test.describe('geral', () => {
   });
 });
 
+/** Giros dos xis do Hero (animação CSS `hero-x-spin`), com o atraso de cada um. */
+const xSpins = (page: Page) =>
+  page.evaluate(() =>
+    document
+      .getAnimations()
+      .filter((a) => (a as CSSAnimation).animationName === 'hero-x-spin')
+      .map((a) => Number((a.effect as KeyframeEffect).getTiming().delay)),
+  );
+
+test.describe('bot no Hero', () => {
+  test.skip(!BOT_ON_PAGE, 'bot fora da página por enquanto');
+  const center = (page: Page): Promise<{ x: number; y: number }> =>
+    page.locator('[data-hero-bot]').evaluate((el) => {
+      const r = el.getBoundingClientRect();
+      return { x: r.x + r.width / 2, y: r.y + r.height / 2 };
+    });
+
+  test('nasce à esquerda, passa por baixo do botão e termina à direita do título', async ({ page }) => {
+    await page.goto('/');
+    await expect(page.locator('[data-hero-bot]')).toBeVisible({ timeout: 10_000 });
+    const title = (await page.locator('.hero__title').boundingBox())!;
+    const button = (await page.locator('.hero__primary').boundingBox())!;
+    expect((await center(page)).x).toBeLessThan(title.x);
+
+    let lowest = 0;
+    await expect
+      .poll(
+        async () => {
+          const c = await center(page);
+          if (c.x > button.x && c.x < button.x + button.width) lowest = Math.max(lowest, c.y);
+          return c.x;
+        },
+        { timeout: 15_000, intervals: [60] },
+      )
+      .toBeGreaterThan(title.x + title.width);
+    expect(lowest).toBeGreaterThan(button.y + button.height);
+  });
+
+  test('é decorativo: não recebe clique nem aparece para o leitor de tela', async ({ page }) => {
+    await page.goto('/');
+    await expect(page.locator('[data-hero-bot]')).toHaveAttribute('aria-hidden', 'true');
+    expect(await page.locator('.hero__sky').evaluate((el) => getComputedStyle(el).pointerEvents)).toBe(
+      'none',
+    );
+  });
+});
+
 test.describe('desktop', () => {
   test.skip(({ isMobile }) => isMobile, 'comportamentos de mouse');
 
-  test('navegação: escondida no Hero, aparece na seção 2, recolhe ao voltar', async ({ page }) => {
+  test('navegação: sempre no topo e sem sombra, também ao rolar', async ({ page }) => {
     await page.goto('/');
     const nav = page.locator('[data-nav]');
-    await expect(nav).toHaveAttribute('data-visible', 'false');
-    expect((await nav.boundingBox())!.y).toBeLessThan(0);
-
-    await scrollToY(page, await sectionTop(page, 'o-que-e'));
-    await expect(nav).toHaveAttribute('data-visible', 'true');
-    await expect.poll(async () => (await nav.boundingBox())!.y).toBeGreaterThanOrEqual(0);
-
-    await scrollToY(page, 0);
-    await expect(nav).toHaveAttribute('data-visible', 'false');
-    await expect.poll(async () => (await nav.boundingBox())!.y).toBeLessThan(0);
+    expect((await nav.boundingBox())!.y).toBe(0);
+    await scrollToY(page, 600);
+    await page.waitForTimeout(300);
+    expect((await nav.boundingBox())!.y).toBe(0);
+    expect(await nav.evaluate((el) => getComputedStyle(el).boxShadow)).toBe('none');
   });
 
-  test('setinha do Hero mostra a barra; Esc e clique fora recolhem', async ({ page }) => {
+  test('navegação: hover deixa o link azul, sem sublinhado, e afasta os vizinhos', async ({ page }) => {
     await page.goto('/');
-    const nav = page.locator('[data-nav]');
-    const peek = page.locator('[data-nav-peek]');
-    await expect(nav).toHaveAttribute('data-visible', 'false');
-    await peek.click();
-    await expect(nav).toHaveAttribute('data-visible', 'true');
-    await expect(peek).toHaveAttribute('aria-expanded', 'true');
-    await page.keyboard.press('Escape');
-    await expect(nav).toHaveAttribute('data-visible', 'false');
-    await peek.click();
-    await page.mouse.click(600, 600);
-    await expect(nav).toHaveAttribute('data-visible', 'false');
-    await expect(peek).toHaveAttribute('aria-expanded', 'false');
-  });
-
-  test('navegação aparece com foco de teclado mesmo no Hero', async ({ page }) => {
-    await page.goto('/');
-    await page.locator('[data-nav] a').first().focus();
+    const links = page.locator('.nav__links .nav-link');
+    const box = (await links.nth(2).boundingBox())!;
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
     await expect
-      .poll(async () => (await page.locator('[data-nav]').boundingBox())!.y)
-      .toBeGreaterThanOrEqual(0);
+      .poll(() => links.nth(2).evaluate((el) => getComputedStyle(el).color))
+      .toBe('rgb(0, 128, 255)');
+    const shift = (i: number): Promise<number> =>
+      page.evaluate(
+        (n) => new DOMMatrix(getComputedStyle(document.querySelectorAll('.nav__links li')[n]!).transform).m41,
+        i,
+      );
+    await expect.poll(() => shift(1)).toBeLessThan(-3);
+    await expect.poll(() => shift(3)).toBeGreaterThan(3);
+    expect(await links.nth(2).evaluate((el) => getComputedStyle(el, '::after').content)).toMatch(
+      /none|normal/,
+    );
+  });
+
+  test('botões: hover cresce e afasta o vizinho; "Fazer a mentoria" cresce e afasta mais', async ({
+    page,
+  }) => {
+    await page.goto('/');
+    const m = (sel: string): Promise<{ scale: number; x: number; tx: number; ty: number }> =>
+      page.evaluate((s) => {
+        const c = getComputedStyle(document.querySelector(s)!);
+        const t = new DOMMatrix(c.transform);
+        const [tx = 0, ty = 0] = c.translate === 'none' ? [] : c.translate.split(' ').map(parseFloat);
+        return { scale: t.a, x: t.m41, tx, ty };
+      }, sel);
+    const center = async (sel: string): Promise<void> => {
+      const b = (await page.locator(sel).boundingBox())!;
+      await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2);
+    };
+    // Botão comum ("Área do aluno"): cresce 5% e empurra o vizinho 10 px; sem cortina.
+    await center('.nav__student');
+    await expect.poll(async () => (await m('.nav__student')).scale).toBeGreaterThan(1.03);
+    await expect.poll(async () => (await m('.nav__cta')).x).toBeGreaterThan(5);
+    expect((await m('.nav__student')).scale).toBeLessThan(1.06);
+    await expect(page.locator('.btn__fill')).toHaveCount(0);
+    // "Fazer a mentoria": cresce mais e afasta mais, nos dois eixos.
+    await center('.hero__primary');
+    await expect.poll(async () => (await m('.hero__primary')).scale).toBeGreaterThan(1.06);
+    await expect.poll(async () => (await m('.hero__hint')).tx).toBeGreaterThan(10);
+    await expect.poll(async () => (await m('.hero__title')).ty).toBeLessThan(-6);
+    await expect.poll(async () => (await m('.hero__media')).ty).toBeGreaterThan(6);
+  });
+
+  test('foco no hover (só "Fazer a mentoria"): o resto desfoca e só o botão fica nítido', async ({
+    page,
+  }) => {
+    await page.goto('/');
+    const filter = (sel: string): Promise<string> =>
+      page.evaluate((s) => getComputedStyle(document.querySelector(s)!).filter, sel);
+    const box = (await page.locator('.hero__primary').boundingBox())!;
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    await expect.poll(() => filter('.hero__hint')).toContain('blur');
+    await expect.poll(() => filter('[data-nav]')).toContain('blur');
+    expect(await filter('.hero__primary')).toBe('none');
+    // Ao sair, tudo volta a ficar nítido.
+    await page.mouse.move(5, 880);
+    await expect.poll(() => filter('[data-nav]'), { timeout: 3000 }).toBe('none');
+    await expect.poll(() => filter('.hero__hint'), { timeout: 3000 }).toBe('none');
+    // Só os botões "Fazer a mentoria": outros botões e os links não desfocam nada.
+    for (const sel of ['.nav__student', '.nav__links .nav-link']) {
+      const b = (await page.locator(sel).first().boundingBox())!;
+      await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2);
+      await page.waitForTimeout(400);
+      expect(await filter('main')).toBe('none');
+    }
+  });
+
+  test('aprovados: a corrente anda para a esquerda e pausa com o mouse em cima', async ({ page }) => {
+    await page.goto('/');
+    const strip = page.locator('[data-marquee-strip]');
+    await strip.scrollIntoViewIfNeeded();
+    await expect(strip).toHaveAttribute('data-marquee', 'on');
+    const x = (): Promise<number> =>
+      page.evaluate(
+        () => new DOMMatrix(getComputedStyle(document.querySelector('[data-marquee-track]')!).transform).m41,
+      );
+    const x0 = await x();
+    await expect.poll(x).toBeLessThan(x0 - 10);
+    // Cópias existem só para o loop: escondidas do leitor de tela e inertes.
+    await expect(page.locator('[data-marquee-echo]').first()).toHaveAttribute('aria-hidden', 'true');
+    const box = (await strip.boundingBox())!;
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    await page.waitForTimeout(100);
+    const paused = await x();
+    await page.waitForTimeout(400);
+    expect(Math.abs((await x()) - paused)).toBeLessThan(1);
   });
 
   test('scroll horizontal: roda move para o lado e libera a página nas pontas', async ({ page }) => {
+    test.skip(!WHAT_IS_ON_PAGE, '"O que é" fora da página por enquanto');
     await page.goto('/');
     const viewport = page.locator('[data-hs-viewport]');
     await viewport.scrollIntoViewIfNeeded();
@@ -154,6 +302,7 @@ test.describe('desktop', () => {
   });
 
   test('scroll horizontal: arrastar o puxador move o conteúdo', async ({ page }) => {
+    test.skip(!WHAT_IS_ON_PAGE, '"O que é" fora da página por enquanto');
     await page.goto('/');
     const viewport = page.locator('[data-hs-viewport]');
     const thumb = page.locator('[data-hs-thumb]');
@@ -167,6 +316,7 @@ test.describe('desktop', () => {
   });
 
   test('vídeo em destaque escurece as outras seções e desfaz ao sair', async ({ page }) => {
+    test.skip(!VIDEO_ON_PAGE || !WHAT_IS_ON_PAGE, 'vídeo e "O que é" fora da página por enquanto');
     await page.goto('/');
     const dimOpacity = (): Promise<number> =>
       page.evaluate(() => Number(getComputedStyle(document.getElementById('o-que-e')!, '::after').opacity));
@@ -186,16 +336,18 @@ test.describe('desktop', () => {
     await expect.poll(dimOpacity).toBeLessThan(0.05);
   });
 
-  test('Hero: estudantes sobem e o palco acompanha o scroll; tudo volta ao topo', async ({ page }) => {
+  test('Hero: estudantes sobem ao rolar (o resto do Hero rola normal); tudo volta ao topo', async ({
+    page,
+  }) => {
     await page.goto('/');
     const ty = (sel: string): Promise<number> =>
       page.evaluate((s) => new DOMMatrix(getComputedStyle(document.querySelector(s)!).transform).m42, sel);
     await scrollToY(page, 300);
     expect(await ty('[data-hero-depth]')).toBeLessThan(-5);
-    expect(await ty('[data-hero-stage]')).toBeGreaterThan(50);
+    // Sem parallax entre seções: o texto do Hero não tem deslocamento.
+    expect(await ty('.hero__copy')).toBe(0);
     await scrollToY(page, 0);
     expect(Math.abs(await ty('[data-hero-depth]'))).toBeLessThan(0.5);
-    expect(Math.abs(await ty('[data-hero-stage]'))).toBeLessThan(0.5);
   });
 
   test('Hero: estudantes seguem o mouse de leve e o painel vai ao contrário', async ({ page }) => {
@@ -213,15 +365,65 @@ test.describe('desktop', () => {
   test('roda do mouse rola suave: passa por posições intermediárias e chega ao destino', async ({ page }) => {
     await page.goto('/');
     await page.mouse.move(300, 200);
-    await page.mouse.wheel(0, 400);
+    await page.mouse.wheel(0, 300);
     await page.waitForTimeout(60);
     const mid = await page.evaluate(() => window.scrollY);
     expect(mid).toBeGreaterThan(0);
-    expect(mid).toBeLessThan(400);
-    await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(400);
+    expect(mid).toBeLessThan(300);
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(300);
   });
 
+  test('xis do Hero: fora da página por enquanto (nenhum desenhado, nenhum girando)', async ({ page }) => {
+    await page.goto('/');
+    await expect(page.locator('.hero__xfill, .hero__x')).toHaveCount(0);
+    expect(await xSpins(page)).toEqual([]);
+  });
+
+  // Teste da 4ª versão dos xis, para quando SHOW_X voltar a `true` em Hero.astro:
+  // test('xis do Hero: preenchem só as laterais do painel, inteiros e espelhados; 14 giram um de cada vez', async ({
+  //   page,
+  // }) => {
+  //   await page.goto('/');
+  //   const delays = await xSpins(page);
+  //   expect(delays).toHaveLength(14);
+  //   expect(new Set(delays).size).toBe(14);
+  //   const r = await page.evaluate(() => {
+  //     const panel = document.querySelector('.hero__frame')!.getBoundingClientRect();
+  //     const sides = [...document.querySelectorAll('.hero__xfill')].map((box) => {
+  //       const clip = box.getBoundingClientRect();
+  //       // Só os que aparecem (o bloco corta o resto).
+  //       const xs = [...box.querySelectorAll('use')]
+  //         .map((u) => u.getBoundingClientRect())
+  //         .filter((b) => b.right > clip.left && b.left < clip.right && b.top < clip.bottom);
+  //       const inside = xs.every(
+  //         (b) => b.left >= clip.left - 0.5 && b.right <= clip.right + 0.5 && b.bottom <= clip.bottom + 0.5,
+  //       );
+  //       return {
+  //         count: xs.length,
+  //         inside,
+  //         top: Math.min(...xs.map((b) => b.top)),
+  //         bottom: Math.max(...xs.map((b) => b.bottom)),
+  //         left: clip.left,
+  //         right: clip.right,
+  //       };
+  //     });
+  //     return { panel: panel.toJSON() as DOMRect, sides, vw: document.documentElement.clientWidth };
+  //   });
+  //   const [left, right] = r.sides;
+  //   expect(left!.count).toBeGreaterThan(9);
+  //   expect(right!.count).toBe(left!.count);
+  //   for (const side of r.sides) {
+  //     expect(side.inside).toBe(true);
+  //     // Nada em cima nem embaixo do painel, nada fora da tela.
+  //     expect(side.top).toBeGreaterThanOrEqual(r.panel.top - 1);
+  //     expect(side.bottom).toBeLessThanOrEqual(r.panel.bottom + 1);
+  //     expect(side.left).toBeGreaterThanOrEqual(0);
+  //     expect(side.right).toBeLessThanOrEqual(r.vw);
+  //   }
+  // });
+
   test('mapa 3D abre ao carregar e inclina com o mouse', async ({ page }) => {
+    test.skip(!MAP_ON_PAGE, 'mapa 3D fora da página por enquanto');
     await page.goto('/');
     const map = page.locator('[data-map3d]');
     await expect(map).toHaveClass(/is-open/);
@@ -230,61 +432,76 @@ test.describe('desktop', () => {
       page.locator('[data-map3d-tilt]').evaluate((el) => el.style.transform);
     await expect.poll(tilt).toContain('rotateY(-');
   });
-
-  test('curvas vivas: canvas fixo por cima, sem bloquear cliques, e desenhado', async ({ page }) => {
-    await page.goto('/');
-    const canvas = page.locator('[data-living-line]');
-    const style = await canvas.evaluate((el) => {
-      const cs = getComputedStyle(el);
-      return { position: cs.position, pointer: cs.pointerEvents };
-    });
-    expect(style).toEqual({ position: 'fixed', pointer: 'none' });
-    // Depois do traçado inicial há pixels da cor da linha no canvas.
-    await page.waitForTimeout(2600);
-    const inked = await canvas.evaluate((el: HTMLCanvasElement) => {
-      const data = el.getContext('2d')!.getImageData(0, 0, el.width, el.height).data;
-      let n = 0;
-      for (let i = 3; i < data.length; i += 4 * 16) if ((data[i] ?? 0) > 200) n += 1;
-      return n;
-    });
-    expect(inked).toBeGreaterThan(50);
-    // O botão sob a área do canvas continua clicável.
-    await page.locator('.hero__join').click({ trial: true });
-  });
 });
 
 test.describe('movimento reduzido', () => {
   test.use({ reducedMotion: 'reduce' });
 
-  test('vídeo sem autoplay, Hero sem parallax', async ({ page }) => {
+  test('xis do Hero não giram', async ({ page }) => {
+    await page.goto('/');
+    expect(await xSpins(page)).toEqual([]);
+  });
+
+  test('bot parado à direita do título', async ({ page }) => {
+    test.skip(!BOT_ON_PAGE, 'bot fora da página por enquanto');
+    await page.goto('/');
+    const bot = page.locator('[data-hero-bot]');
+    await expect(bot).toBeVisible();
+    const title = (await page.locator('.hero__title').boundingBox())!;
+    const before = (await bot.boundingBox())!;
+    expect(before.x + before.width / 2).toBeGreaterThan(title.x + title.width);
+    await page.waitForTimeout(500);
+    expect(await bot.boundingBox()).toEqual(before);
+  });
+
+  test('vídeo sem autoplay, foto do Hero parada', async ({ page }) => {
     await page.goto('/');
     await scrollToY(page, 300);
-    const stage = await page.evaluate(
-      () => new DOMMatrix(getComputedStyle(document.querySelector('[data-hero-stage]')!).transform).m42,
+    const depth = await page.evaluate(
+      () => new DOMMatrix(getComputedStyle(document.querySelector('[data-hero-depth]')!).transform).m42,
     );
-    expect(stage).toBe(0);
+    expect(depth).toBe(0);
     // Mapa já aberto, sem animação.
-    await expect(page.locator('[data-map3d]')).toHaveClass(/is-open/);
-    await scrollToY(page, await sectionTop(page, 'video'));
-    await page.waitForTimeout(400);
-    expect(await page.locator('[data-video]').evaluate((v: HTMLVideoElement) => v.paused)).toBe(true);
+    if (MAP_ON_PAGE) await expect(page.locator('[data-map3d]')).toHaveClass(/is-open/);
+    if (VIDEO_ON_PAGE) {
+      await scrollToY(page, await sectionTop(page, 'video'));
+      await page.waitForTimeout(400);
+      expect(await page.locator('[data-video]').evaluate((v: HTMLVideoElement) => v.paused)).toBe(true);
+    }
+  });
+
+  test('aprovados: corrente parada, sem cópias, faixa vira rolagem lateral', async ({ page }) => {
+    await page.goto('/');
+    const strip = page.locator('[data-marquee-strip]');
+    await strip.scrollIntoViewIfNeeded();
+    await expect(strip).not.toHaveAttribute('data-marquee');
+    await expect(page.locator('[data-marquee-echo]')).toHaveCount(0);
+    expect(await page.locator('[data-marquee-track]').evaluate((el) => getComputedStyle(el).transform)).toBe(
+      'none',
+    );
+    // Sem animação, a faixa é uma rolagem lateral comum (quando não couber).
+    expect(await strip.evaluate((el) => getComputedStyle(el).overflowX)).toBe('auto');
   });
 });
 
 test.describe('celular', () => {
   test.skip(({ isMobile }) => !isMobile, 'só no celular');
 
-  test('menu abre em tela cheia, leva à seção e fecha', async ({ page }) => {
+  // Hoje nenhum item do menu tem seção na página (todos pendentes): o teste
+  // abre e fecha pelo botão. Quando um item voltar a ser âncora, teste o clique nele.
+  test('menu abre em tela cheia e fecha', async ({ page }) => {
     await page.goto('/');
-    await scrollToY(page, await sectionTop(page, 'o-que-e'));
+    await scrollToY(page, await sectionTop(page, 'aprovados'));
     await page.locator('[data-menu-open]').click();
     const menu = page.locator('#nav-menu');
     await expect(menu).toBeVisible();
-    await menu.getByRole('link', { name: 'Início' }).click();
+    await expect(menu.getByText('Área do aluno').first()).toBeVisible();
+    await page.locator('[data-menu-close]').click();
     await expect(menu).toBeHidden();
   });
 
   test('retângulo tem conteúdo rolável para o lado', async ({ page }) => {
+    test.skip(!WHAT_IS_ON_PAGE, '"O que é" fora da página por enquanto');
     await page.goto('/');
     const viewport = page.locator('[data-hs-viewport]');
     const max = await viewport.evaluate((el) => el.scrollWidth - el.clientWidth);

@@ -1,63 +1,14 @@
 /**
  * Comportamento da navegação:
- * 1. Aparece quando o Hero sai inteiro da tela e
- *    recolhe quando ele volta. IntersectionObserver em vez de ouvir o scroll:
- *    o navegador avisa só na troca de estado, sem custo por frame.
- * 2. A setinha ao lado do logo no Hero ([data-nav-peek]) mostra a barra
- *    mesmo com o Hero na tela. Como a barra cobre o topo do Hero, ela volta
- *    a se esconder com Esc, clique fora dela ou ao rolar um pouco.
- * 3. Menu em tela cheia (<dialog>) no tablet/celular.
+ * 1. Marca o link da seção em que a pessoa está (aria-current="location").
+ * 2. Menu em tela cheia (<dialog>) no tablet/celular.
  */
-import { SECTION_IDS } from '../config/sections';
-import { onScrollFrame } from '../lib/motion';
-
-/** Rolagem (px) que recolhe a barra aberta pela setinha. */
-const PEEK_SCROLL_CLOSE = 40;
 
 export function initNav(): void {
   const nav = document.querySelector<HTMLElement>('[data-nav]');
-  const hero = document.getElementById(SECTION_IDS.inicio);
-  if (!nav || !hero) return;
+  if (!nav) return;
 
-  let heroOut = false;
-  let peeking = false;
-  let peekY = 0;
-  const peekButtons = document.querySelectorAll<HTMLButtonElement>('[data-nav-peek]');
-  const render = (): void => {
-    nav.dataset['visible'] = String(heroOut || peeking);
-    // O Hero esconde o próprio "Faça parte" enquanto a barra (que tem o
-    // mesmo botão) está aberta por cima dele.
-    document.documentElement.toggleAttribute('data-nav-peeking', peeking);
-    peekButtons.forEach((b) => b.setAttribute('aria-expanded', String(peeking)));
-  };
-  const setPeek = (on: boolean): void => {
-    peeking = on;
-    peekY = window.scrollY;
-    render();
-  };
-
-  peekButtons.forEach((b) => b.addEventListener('click', () => setPeek(!peeking)));
-  document.addEventListener('keydown', (e) => {
-    if (peeking && e.key === 'Escape') setPeek(false);
-  });
-  document.addEventListener('pointerdown', (e) => {
-    const t = e.target as Element;
-    if (peeking && !nav.contains(t) && !t.closest('[data-nav-peek]')) setPeek(false);
-  });
-  onScrollFrame(({ scrollY }) => {
-    if (peeking && Math.abs(scrollY - peekY) > PEEK_SCROLL_CLOSE) setPeek(false);
-  });
-
-  new IntersectionObserver(
-    ([entry]) => {
-      if (!entry) return;
-      heroOut = !entry.isIntersecting;
-      render();
-    },
-    // -1px no topo: com o Hero encostado na borda da tela, ele já conta como
-    // "fora" (o IntersectionObserver considera bordas encostadas como visíveis).
-    { threshold: 0, rootMargin: '-1px 0px 0px 0px' },
-  ).observe(hero);
+  markCurrentSection(nav);
 
   const menu = nav.querySelector<HTMLDialogElement>('dialog');
   const open = nav.querySelector<HTMLButtonElement>('[data-menu-open]');
@@ -73,4 +24,31 @@ export function initNav(): void {
   window.matchMedia('(min-width: 1024px)').addEventListener('change', (mq) => {
     if (mq.matches && menu.open) menu.close();
   });
+}
+
+/** Destaca o link da seção que ocupa o meio da tela. Só links de âncora
+ *  (#id) participam; os pendentes (sem destino ainda) nunca ficam ativos. */
+function markCurrentSection(nav: HTMLElement): void {
+  const links = [...nav.querySelectorAll<HTMLAnchorElement>('a.nav-link[href^="#"]')];
+  const byId = new Map<string, HTMLAnchorElement[]>();
+  for (const a of links) {
+    const id = decodeURIComponent(a.hash.slice(1));
+    if (!id || !document.getElementById(id)) continue;
+    byId.set(id, [...(byId.get(id) ?? []), a]);
+  }
+  if (byId.size === 0) return;
+
+  const set = (id: string): void => {
+    for (const [key, anchors] of byId) {
+      anchors.forEach((a) =>
+        key === id ? a.setAttribute('aria-current', 'location') : a.removeAttribute('aria-current'),
+      );
+    }
+  };
+  // Faixa fina no meio da tela: a seção que a cruza é a atual.
+  const io = new IntersectionObserver(
+    (entries) => entries.forEach((e) => e.isIntersecting && set(e.target.id)),
+    { rootMargin: '-45% 0px -54% 0px' },
+  );
+  byId.forEach((_, id) => io.observe(document.getElementById(id) as HTMLElement));
 }

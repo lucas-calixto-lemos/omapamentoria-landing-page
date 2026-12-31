@@ -8,6 +8,7 @@ import {
   PERIOD,
   planeTransform,
   slice,
+  MOSAIC_NAVY,
 } from '../../src/components/brand/mosaic-layout';
 
 describe('mosaico vetorizado', () => {
@@ -20,6 +21,11 @@ describe('mosaico vetorizado', () => {
 
   it('o fundo azul do mosaico é o azul do logo', () => {
     expect(MOSAIC_BLUE[0]).toBe('#0080ff');
+  });
+
+  it('a paleta marinho tem fundo + 5 tons e o fundo é o marinho da marca', () => {
+    expect(MOSAIC_NAVY).toHaveLength(6);
+    expect(MOSAIC_NAVY[0]).toBe('#00162e');
   });
 });
 

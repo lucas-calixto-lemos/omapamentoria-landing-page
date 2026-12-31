@@ -16,8 +16,9 @@
  * paleta é trocar variáveis. Paletas: "brand" (azuis claros), "classic"
  * (cores da referência do cliente: verde, terra, amarelo, azul-claro),
  * "navy" (mapa escuro, ruas brancas e avenidas vermelhas), "warm" (creme,
- * laranja e vermelho), "vivid" (claro, azuis fortes e avenidas vermelhas) e
- * "mid" (azul médio, ruas brancas e avenidas vermelhas).
+ * laranja e vermelho), "vivid" (claro, azuis fortes e avenidas vermelhas),
+ * "mid" (azul médio, ruas brancas e avenidas vermelhas) e "sober" (só branco,
+ * cinzas-azulados e marinho: a versão institucional, em uso).
  *
  * Movimento em map3d.ts: abre ao carregar, inclina com o mouse e "respira".
  */
@@ -26,7 +27,7 @@ import { ART_H, ART_W, AVENUES, BLOCKS, ROADS, START } from './map-art';
 
 interface Props {
   class?: string;
-  palette?: 'brand' | 'classic' | 'navy' | 'warm' | 'vivid' | 'mid';
+  palette?: 'brand' | 'classic' | 'navy' | 'warm' | 'vivid' | 'mid' | 'sober';
 }
 
 const { class: className, palette = 'brand' } = Astro.props;
@@ -36,9 +37,10 @@ const { class: className, palette = 'brand' } = Astro.props;
   <svg class="map3d__defs" width="0" height="0" focusable="false">
     <defs>
       <linearGradient id="map3d-pin-shade" x1="0" x2="1" y1="0" y2="0">
-        <stop offset="0" stop-color="#ff6262"></stop>
-        <stop offset="0.55" stop-color="#ff3131"></stop>
-        <stop offset="1" stop-color="#c41c1c"></stop>
+        <!-- Pin no azul do logo: o único acento de cor do mapa. -->
+        <stop offset="0" stop-color="#3d9eff"></stop>
+        <stop offset="0.55" stop-color="#0080ff"></stop>
+        <stop offset="1" stop-color="#0059b6"></stop>
       </linearGradient>
       <g id="map3d-art">
         <rect class="m-land" x="0" y="0" width={ART_W} height={ART_H}></rect>
@@ -175,6 +177,24 @@ const { class: className, palette = 'brand' } = Astro.props;
     --map-back: #0b2a4f;
   }
 
+  /* Sóbrio (institucional): branco, cinzas-azulados e marinho, traço fino;
+   * a única cor viva é o pin. Pedido do cliente: site menos infantil. */
+  .map3d[data-palette='sober'] {
+    --map-land: #ffffff;
+    --map-block: #e6ebf2;
+    --map-water: #d3dde9;
+    --map-water-edge: #a9b8ca;
+    --map-park: #edf1f6;
+    --map-tree: #b9c6d6;
+    --map-road: #ffffff;
+    --map-road-edge: #cfd8e3;
+    --map-avenue: #33475e;
+    --map-avenue-edge: #1d2f44;
+    --map-route: #0080ff;
+    --map-edge: #8a9bb0;
+    --map-back: #1d2f44;
+  }
+
   .m-land {
     fill: var(--map-land);
   }
@@ -217,6 +237,13 @@ const { class: className, palette = 'brand' } = Astro.props;
   .m-avenue {
     stroke: var(--map-avenue);
     stroke-width: 15;
+  }
+  /* Sóbrio: avenidas finas, para o mapa ler como planta e não como desenho. */
+  .map3d[data-palette='sober'] .m-avenue-edge {
+    stroke-width: 10;
+  }
+  .map3d[data-palette='sober'] .m-avenue {
+    stroke-width: 7;
   }
   .m-start {
     fill: #fff;

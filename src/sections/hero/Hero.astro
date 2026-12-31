@@ -1,366 +1,338 @@
 ---
 /**
- * Seção 1: Hero.
+ * Seção 1: Hero (layout de 2026-12-30).
  *
- * Camadas da imagem:
+ * Texto centralizado (título em duas linhas, "aprovação" em degradê azul,
+ * subtítulo e botões) e, abaixo, a foto da turma.
+ *
+ * Camadas da foto:
  *   painel   → retângulo arredondado de cor sólida (--color-hero-panel) no
- *              lugar do fundo original da foto, a pedido do cliente. Um pouco
- *              maior que a foto à esquerda (--panel-pad). (O pipeline ainda gera
- *              scene.png, o cenário reconstruído, caso se queira voltar a ele.)
+ *              lugar do fundo original da foto. Centralizado na página.
  *   students → estudantes com fundo transparente (scripts/media/photo_pipeline.py
- *              + remove_person.py, que tirou o menino de braço cortado do canto).
- *              Passam do topo da moldura (cabeças "invadem" o branco) e continuam
- *              ABAIXO dela, escondidos: essa sobra garante que nunca apareça vão
- *              quando a camada sobe. Recortada só na base.
- * Atrás de tudo, o mosaico (logo sem o pin, components/brand/MapMosaic.astro).
+ *              + remove_person.py). Passam do topo do painel (as cabeças
+ *              "invadem" o branco) e um pouco das laterais (braços), como no
+ *              print. Continuam ABAIXO do painel, escondidos: essa sobra garante
+ *              que nunca apareça vão quando a camada sobe. Recortada só na base.
  *
- * Movimento (hero.motion.ts): o "palco" desce mais devagar que a página
- * (parallax: entra atrás da seção seguinte); dentro dele, os estudantes sobem
- * em relação ao painel (profundidade) e, com o mouse, estudantes e painel se
+ * Movimento (hero.motion.ts): só na foto. Ao rolar, os estudantes sobem em
+ * relação ao painel (profundidade) e, com o mouse, estudantes e painel se
  * deslocam um pouco em sentidos opostos (parallax de mouse).
  *
- * O mapa 3D que atravessa a borda inferior fica em sections/ponte-mapa/; aqui
- * só reservamos espaço para a metade de cima dele (--map-h).
+ * Bot (hero-bot.ts): nasce à esquerda do título, passa por baixo do botão e
+ * fica passeando à direita, sempre atrás do texto e da turma. Só visual.
+ *
+ * Fora da página por enquanto, mas guardados: o mosaico
+ * (components/brand/MapMosaic.astro) e o mapa 3D (sections/ponte-mapa/).
  */
-import { Image, Picture } from 'astro:assets';
-import logo from '../../assets/brand/logo-color.png';
+import { Picture } from 'astro:assets';
 import '../../assets/hero/geometry.css';
 import geometry from '../../assets/hero/geometry.json';
 import students from '../../assets/hero/students-hero.png';
+import { X_PATH } from '../../components/brand/x-art';
+import Bot from '../../components/bot/Bot.astro';
 import Button from '../../components/Button.astro';
-import MapMosaic from '../../components/brand/MapMosaic.astro';
 import Section from '../../components/Section.astro';
 import { CONTENT } from '../../config/content';
 import { SECTION_IDS } from '../../config/sections';
 
-const { hero, brand, nav } = CONTENT;
+const { hero } = CONTENT;
+
+// Xis decorativos (4ª versão, pedido do cliente em 2026-12-30): preenchem
+// TODO o espaço livre dos dois lados do painel, em grade, da altura do topo
+// até a base (nada em cima nem embaixo). Desenho em components/brand/x-art.ts.
+//
+// Unidade: 100 = altura do painel no desktop (--x-unit). A grade é a dos 3
+// xis do print: lado 8,3, passo 11,9 na horizontal e 11,4 na vertical; a
+// 1ª coluna fica a 9,3 da lateral do painel e a 1ª linha a 4,7 do topo.
+// Desenhamos colunas e linhas de sobra; o CSS mostra só as que cabem
+// inteiras em cada tela (ver .hero__xfill).
+/** Xis fora da página por enquanto (pedido do cliente em 2026-12-30:
+ *  "retire todos os X, deixe vazio"). Tudo continua aqui; volte para `true`
+ *  para mostrar a 4ª versão de novo. */
+const SHOW_X = false;
+/** Bot fora da página por enquanto (pedido do cliente em 2026-12-30). O
+ *  componente (components/bot/) e a coreografia (hero-bot.ts) continuam;
+ *  volte para `true` para mostrar. Sem o SVG, initHeroBot não faz nada. */
+const SHOW_BOT = false;
+const X_SIZE = 8.3;
+const X_STEP_X = 11.9;
+const X_STEP_Y = 11.4;
+/** Colunas desenhadas por lado (cobrem telas de até ~2200 px). */
+const X_COLS = 12;
+/** Linhas: 9 cabem no painel do desktop; a 1ª coluna tem mais, para o
+ *  painel mais alto do celular (onde só ela aparece). */
+const X_ROWS = 9;
+const X_ROWS_FIRST_COL = 15;
+const colX = (col: number): number => 9.3 + col * X_STEP_X;
+const rowY = (row: number): number => 4.7 + row * X_STEP_Y;
+/** Largura e altura do desenho de cada lado (unidades). */
+const X_FILL_W = colX(X_COLS - 1) + X_SIZE / 2 + 2;
+const X_FILL_H = rowY(X_ROWS_FIRST_COL - 1) + X_SIZE / 2 + 2;
+
+/** Tom de cada xis (um tom só por xis): degradê em degraus, do azul do logo,
+ *  colado na foto, ao azul-claro do fim de "aprovação", para fora. */
+const X_TONES = 5;
+const toneOf = (col: number): number => Math.min(col, X_TONES - 1);
+
+/** Quais giram, e em que vez (1 a 14): 7 de cada lado, nas colunas que
+ *  quase sempre aparecem. O lado direito é o espelho de cima para baixo do
+ *  esquerdo (equilibrado, sem parecer carimbado). */
+const SPIN_L: [col: number, row: number, turn: number][] = [
+  [0, 1, 1],
+  [1, 3, 5],
+  [0, 4, 9],
+  [1, 6, 3],
+  [0, 8, 13],
+  [2, 2, 11],
+  [2, 7, 7],
+];
+const SPIN_R = SPIN_L.map(([col, row], i): [number, number, number] => [col, X_ROWS - 1 - row, 2 * (i + 1)]);
+
+/** Os xis de um lado, já com a posição (x a partir da lateral do painel,
+ *  positivo para fora), o tom e a vez no giro (0 = não gira). */
+const fillSpots = (spins: [number, number, number][]) =>
+  Array.from({ length: X_COLS }, (_, col) =>
+    Array.from({ length: col === 0 ? X_ROWS_FIRST_COL : X_ROWS }, (_, row) => ({
+      x: colX(col),
+      y: rowY(row),
+      tone: toneOf(col),
+      spin: spins.find(([c, r]) => c === col && r === row)?.[2] ?? 0,
+    })),
+  ).flat();
+const X_SIDES = [
+  { name: 'l', mirror: -1, spots: fillSpots(SPIN_L) },
+  { name: 'r', mirror: 1, spots: fillSpots(SPIN_R) },
+];
+
+// Versões anteriores, guardadas:
+// 3ª: 14 xis espelhados (6 em cada lateral, em escadinha, e 1 embaixo de
+//   cada canto), dois tons alternados. Cliente achou "muito aleatório".
+// 2ª (print): só 3 xis à esquerda do topo, X_TL = [ [-21.2, 4.7], [-9.3, 4.7], [-9.3, 16.1] ],
+//   mais 2 xis depois de "aprovação" no degradê (markup e CSS comentados abaixo).
+// 1ª: X_SIZE = 12.8;
+//   X_TL = [ [-11, -11.3], [6.4, -11.3], [24.1, -19.2], [-11, 7] ];
+//   X_BR = [ [15.5, -7.6], [-9.5, 10.4], [8.2, 10.4] ];
 
 // As proporções da camada dos estudantes (--students-*) vêm de geometry.css,
 // gerado pelo pipeline junto com as imagens. Não usamos style="" inline
 // porque a CSP de produção bloqueia estilos inline.
 
-// A moldura ocupa ~20vw de altura no desktop; as larguras abaixo (em vw)
-// ajudam o navegador a escolher o arquivo certo do srcset.
-const sizes = '(max-width: 639px) 135vw, (max-width: 1023px) 110vw, 70vw';
+// Larguras que ajudam o navegador a escolher o arquivo certo do srcset
+// (a camada dos estudantes é ~8% mais larga que o painel).
+const sizes = '(max-width: 639px) 190vw, (max-width: 1023px) 100vw, min(92vw, 1300px)';
 const widths = [640, 960, 1280, 1680, 2100, geometry.frame.width];
 ---
 
 <Section id={SECTION_IDS.inicio} class="hero">
-  <MapMosaic class="hero__mosaic" variant="gray" />
-  <div class="hero__main">
-    <div class="hero__stage" data-hero-stage>
-      <div class="hero__brand">
-        <Image
-          class="hero__logo"
-          src={logo}
-          alt={brand.logoAlt}
-          width={220}
-          densities={[1, 2, 3]}
-          loading="eager"
-        />
-        <!-- Setinha que mostra a barra de navegação (nav.ts). -->
-        <button class="hero__peek" type="button" aria-controls="site-nav" aria-expanded="false" data-nav-peek>
-          <span class="visually-hidden">{nav.peek}</span>
-          <svg viewBox="0 0 10 12" aria-hidden="true" focusable="false">
-            <path
-              d="M1.5 1.2 9 6l-7.5 4.8Z"
-              fill="currentColor"
-              stroke="currentColor"
-              stroke-width="1.5"
-              stroke-linejoin="round"
-            ></path>
-          </svg>
-        </button>
-      </div>
-      <Button class="hero__join" action={nav.cta.action} label={nav.cta.label} variant="danger" />
-
-      <div class="hero__spacer hero__spacer--top"></div>
-
-      <div class="hero__body">
-        <div class="hero__copy">
-          <h1 class="hero__title">
-            {hero.title.map((part) =>
-              part.accent ? <span class="hero__accent">{part.text}</span> : part.text,
-            )}
-          </h1>
-          <p class="hero__lead">{hero.lead}</p>
-          <div class="hero__actions">
-            <Button action={hero.primary.action} label={hero.primary.label} variant="primary" />
-            <Button action={hero.secondary.action} label={hero.secondary.label} variant="outline" />
-          </div>
-        </div>
-
-        <figure class="hero__media" data-hero-frame>
-          <div class="hero__frame" data-hero-panel></div>
-          <div class="hero__students-clip" data-hero-panel>
-            <div class="hero__students" data-hero-depth>
-              <Picture
-                src={students}
-                alt={hero.photoAlt}
-                formats={['avif', 'webp']}
-                widths={widths}
-                sizes={sizes}
-                loading="eager"
-                fetchpriority="high"
-                decoding="async"
-              />
-            </div>
-          </div>
-        </figure>
-      </div>
-
-      <div class="hero__spacer hero__spacer--bottom"></div>
+  <div class="hero__copy">
+    <h1 class="hero__title">
+      {hero.title.map((part) => (part.accent ? <span class="hero__accent">{part.text}</span> : part.text))}
+      {/* 2ª versão: 2 xis depois de "aprovação", no trecho do degradê (85–90% e
+       * 91,5–96%). Tirados a pedido do cliente ("ficou um pouco confuso"); o
+       * tom claro deles foi para os xis do painel. Era, dentro do span:
+       * <svg class="hero__title-x" viewBox="0 0 237.5 100" aria-hidden="true">
+       *   <linearGradient id="hero-x-grad-1"> (stops 85,1% e 89,7% do azul-claro)
+       *   <linearGradient id="hero-x-grad-2"> (stops 91,5% e 96%)
+       *   <g class="hero__spin"><use href="#hero-x" x="0" .../></g>
+       *   <g class="hero__spin"><use href="#hero-x" x="137.5" .../></g>
+       * </svg> */}
+    </h1>
+    <p class="hero__lead">{hero.lead}</p>
+    <div class="hero__actions">
+      <Button
+        class="hero__primary"
+        action={hero.primary.action}
+        label={hero.primary.label}
+        variant="primary"
+        chevron
+        focusBlur
+        describedBy="hero-hint"
+      />
+      {/* Legenda, não botão: explica o que "Fazer a mentoria" faz. */}
+      <p class="hero__hint" id="hero-hint">
+        {hero.primaryHint.map((line) => (
+          <span>{line}</span>
+        ))}
+      </p>
     </div>
   </div>
+
+  <figure class="hero__media" data-hero-frame>
+    <div class="hero__frame" data-hero-panel>
+      {/* Xis decorativos: um bloco de cada lado, preso à lateral do painel
+       * (acompanha o mouse com ele). */}
+      {SHOW_X &&
+        X_SIDES.map((side, g) => (
+          <div class={`hero__xfill hero__xfill--${side.name}`}>
+            <svg
+              viewBox={
+                side.mirror < 0 ? `${-X_FILL_W} 0 ${X_FILL_W} ${X_FILL_H}` : `0 0 ${X_FILL_W} ${X_FILL_H}`
+              }
+              aria-hidden="true"
+              focusable="false"
+            >
+              {g === 0 && (
+                <symbol id="hero-x" viewBox="0 0 100 100">
+                  <path d={X_PATH}></path>
+                </symbol>
+              )}
+              {side.spots.map((x) => {
+                const use = (
+                  <use
+                    class={`hero__xt-${x.tone}`}
+                    href="#hero-x"
+                    x={side.mirror * x.x - X_SIZE / 2}
+                    y={x.y - X_SIZE / 2}
+                    width={X_SIZE}
+                    height={X_SIZE}
+                  />
+                );
+                // O giro fica num <g> em volta do <use>: no próprio <use>, o x/y
+                // entra depois da rotação e o xis sairia do lugar.
+                return x.spin ? <g class={`hero__spin hero__spin--${x.spin}`}>{use}</g> : use;
+              })}
+            </svg>
+          </div>
+        ))}
+    </div>
+    <div class="hero__students-clip" data-hero-panel>
+      <div class="hero__students" data-hero-depth>
+        <Picture
+          src={students}
+          alt={hero.photoAlt}
+          formats={['avif', 'webp']}
+          widths={widths}
+          sizes={sizes}
+          loading="eager"
+          fetchpriority="high"
+          decoding="async"
+        />
+      </div>
+    </div>
+  </figure>
+
+  {SHOW_BOT && (
+    <div class="hero__sky">
+      <Bot class="hero__bot" data-hero-bot />
+    </div>
+  )}
 </Section>
 
 <script>
+  import { initHeroBot } from './hero-bot';
   import { initHeroMotion } from './hero.motion';
 
   const hero = document.querySelector<HTMLElement>('.hero');
-  if (hero) initHeroMotion(hero);
+  if (hero) {
+    initHeroMotion(hero);
+    initHeroBot(hero);
+  }
 </script>
 
 <style>
   .hero {
-    /* Altura da moldura: base de toda a composição da foto. Maior que no
-     * print, a pedido do cliente: mais larga que a coluna, a foto sangra pela
-     * borda direita da tela, que corta a parte vazia à direita dos estudantes. */
-    --frame-h: calc(380 * var(--dpx));
-    /* O painel passa um pouco da foto à esquerda e tem cantos arredondados. */
-    --panel-pad: calc(30 * var(--dpx));
-    --panel-radius: calc(26 * var(--dpx));
-    /* Ver o bloco min-width: 1024px (deslocamento dos estudantes). */
-    --students-shift: 0px;
-    /* Estudantes um pouco mais baixos no painel: a base do painel esconde
-     * mais do vão azul entre a calça da estudante e o braço do rapaz, no
-     * canto inferior esquerdo (pedido do cliente). Fração da moldura; igual
-     * a STUDENTS_DROP_RATIO em hero.motion.ts (o teste confere a sobra). */
-    --students-drop: calc(var(--frame-h) * 0.045);
+    /* Painel da foto: medidas em tokens.css (--hero-*), porque a faixa de
+     * aprovados usa o mesmo respiro (--hero-photo-gap). A altura (--frame-h)
+     * é a base de toda a geometria dos estudantes (geometry.css). */
+    /* Largura do retângulo (a base + a extensão dos lados; ver tokens.css). */
+    --panel-w: var(--hero-panel-wide);
+    --frame-h: var(--hero-frame-h);
+    --x-unit: var(--hero-x-unit);
+    /* Montagem como no print: iguais a STUDENTS_SCALE e STUDENTS_LIFT em
+     * hero.motion.ts (o teste confere a sobra abaixo do painel). */
+    --students-scale: 1.055;
+    --students-lift: 0.19;
+    /* Centro horizontal das pessoas na imagem, em alturas da moldura
+     * (bbox opaca 0–2541 px de 2660, moldura de 767 px): alinhado ao centro
+     * do painel, a sobra lateral fica igual dos dois lados. */
+    --students-center: 1.6565;
+    --students-unit: calc(var(--frame-h) * var(--students-scale));
+
+    padding: var(--hero-pad-top) var(--page-pad) 0;
     background: var(--color-white);
+    text-align: center;
   }
 
-  .hero__mosaic {
-    position: absolute;
-    inset: 0;
-    z-index: 0;
-    pointer-events: none;
-  }
-
-  /* Ocupa a tela inteira (pedido do cliente). Em telas muito baixas não
-   * passa de 560 px do design, para o conteúdo nunca ficar espremido; os
-   * espaçadores dividem a sobra mantendo a proporção do print. */
-  .hero__main {
-    position: relative;
-    z-index: 1;
-    height: max(calc(560 * var(--dpx)), 100svh);
-  }
-
-  .hero__stage {
+  .hero__copy {
     display: flex;
     flex-direction: column;
-    height: 100%;
-    padding-top: calc(55 * var(--dpx));
-    will-change: transform;
-  }
-
-  .hero__brand {
-    flex: none;
-    display: flex;
     align-items: center;
-    gap: calc(4 * var(--dpx));
-    align-self: flex-start;
-    margin-left: calc(53 * var(--dpx));
-  }
-
-  .hero__logo {
-    flex: none;
-    width: calc(110 * var(--dpx));
-    height: auto;
-  }
-
-  /* Setinha (triângulo azul) ao lado do logo: abre a barra de navegação.
-   * Área de clique de 32 px (acessível) com o triângulo pequeno no meio. */
-  .hero__peek {
-    display: grid;
-    place-items: center;
-    width: 32px;
-    height: 32px;
-    padding: 0;
-    border: 0;
-    background: none;
-    color: var(--color-blue);
-    cursor: pointer;
-  }
-
-  .hero__peek svg {
-    width: clamp(10px, calc(11 * var(--dpx) + 2px), 14px);
-    height: auto;
-    transform-origin: 40% 50%;
-    animation: hero-peek-breathe 1.8s var(--ease-in-out) infinite;
-    transition: rotate var(--dur-nav) var(--ease-out);
-  }
-
-  /* Aberta: aponta para baixo, para a barra. */
-  .hero__peek[aria-expanded='true'] svg {
-    rotate: 90deg;
-  }
-
-  .hero__peek:focus-visible {
-    outline: 2px solid var(--color-blue);
-    outline-offset: 2px;
-  }
-
-  /* "Respira": cresce e diminui de leve, com um leve piscar. */
-  @keyframes hero-peek-breathe {
-    0%,
-    100% {
-      scale: 1;
-      opacity: 0.8;
-    }
-
-    50% {
-      scale: 1.2;
-      opacity: 1;
-    }
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    .hero__peek svg {
-      animation: none;
-      transition: none;
-    }
-  }
-
-  /* "Faça parte" no canto superior direito, como na referência (mesmo
-   * tamanho do botão da navegação). */
-  .hero :global(.hero__join) {
-    position: absolute;
-    top: calc(44 * var(--dpx));
-    right: calc(53 * var(--dpx));
-    min-height: calc(42 * var(--dpx));
-    padding-inline: calc(23 * var(--dpx));
-    font-size: var(--fs-nav-cta);
-    transition: opacity var(--dur-nav) var(--ease-out);
-  }
-
-  /* Barra aberta pela setinha: ela já tem o "Faça parte" (nav.ts). */
-  :global(html[data-nav-peeking]) .hero :global(.hero__join) {
-    opacity: 0;
-    pointer-events: none;
-  }
-
-  /* Com o Hero na tela inteira, a sobra de altura é dividida por igual acima
-   * e abaixo do conteúdo (no desktop, centralizado na tela: ver o bloco
-   * min-width: 1024px abaixo). */
-  .hero__spacer--top {
-    flex: 1 1 0;
-    min-height: calc(36 * var(--dpx));
-  }
-
-  /* Nunca menos que a metade de cima do mapa 3D (+ folga): o mapa não cobre
-   * os botões. */
-  .hero__spacer--bottom {
-    flex: 1 1 0;
-    min-height: calc(var(--map-h) / 2 + 24 * var(--dpx));
-  }
-
-  .hero__body {
-    flex: none;
-    display: grid;
-    grid-template-columns: calc(575 * var(--dpx)) minmax(0, 1fr);
-    column-gap: calc(65 * var(--dpx));
-    align-items: start;
-    padding-left: var(--gutter);
   }
 
   .hero__title {
     color: var(--color-navy);
     font-size: var(--fs-hero-title);
-    font-weight: var(--fw-bold);
+    font-weight: var(--fw-semibold);
     line-height: var(--lh-hero-title);
-    letter-spacing: -0.012em;
+    letter-spacing: -0.025em;
   }
 
+  /* "aprovação" na linha de baixo, em degradê do azul do logo para um azul
+   * mais claro. A cor sólida fica de reserva se background-clip falhar. */
   .hero__accent {
+    display: block;
     color: var(--color-blue);
   }
 
+  @supports (background-clip: text) or (-webkit-background-clip: text) {
+    .hero__accent {
+      background: linear-gradient(90deg, var(--color-blue) 10%, var(--color-blue-light) 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      -webkit-text-fill-color: transparent;
+      /* O degradê só pinta dentro da caixa do elemento: as descendentes
+       * (p, ç) precisam caber nela. A cedilha da Poppins desce bem mais que a
+       * da Montserrat (0,08 em cortava). A margem negativa devolve a sobra:
+       * o espaço ocupado continua 0,08 em, como na conta --hero-above-photo. */
+      padding-bottom: 0.3em;
+      margin-bottom: -0.22em;
+    }
+  }
+
+  /* Quebra antes de "individualmente", como no print. */
   .hero__lead {
-    max-width: calc(570 * var(--dpx));
-    margin-top: calc(26 * var(--dpx));
+    max-width: 18em;
+    margin-top: var(--hero-lead-gap);
+    color: var(--color-text-muted);
     font-size: var(--fs-hero-lead);
     line-height: var(--lh-hero-lead);
-    text-align: justify;
-    color: var(--color-ink);
   }
 
   .hero__actions {
     display: flex;
     flex-wrap: wrap;
-    gap: calc(22 * var(--dpx));
-    margin-top: calc(22 * var(--dpx));
+    justify-content: center;
+    align-items: center;
+    gap: 12px 16px;
+    margin-top: var(--hero-actions-gap);
+  }
+
+  /* Medidas do print (na escala do título): botão compacto, seta alta. */
+  .hero :global(.hero__primary) {
+    min-height: var(--hero-btn-h);
+    padding-inline: 22px 18px;
+    font-size: 16.5px;
+  }
+
+  /* Duas linhas alinhadas à esquerda, pequena e clara, como no print. */
+  .hero__hint {
+    color: var(--color-text-hint);
+    font-size: 12px;
+    line-height: 1.3;
+    text-align: left;
+  }
+
+  .hero__hint span {
+    display: block;
   }
 
   /* ---------- Composição da foto */
   .hero__media {
     position: relative;
+    width: var(--panel-w);
     height: var(--frame-h);
-    /* Moldura começa 67 px (design) abaixo do topo do título. */
-    margin-top: calc(67 * var(--dpx));
-  }
-
-  /* Desktop: o painel vai até a borda direita da tela. Normalmente a foto é
-   * mais larga que a coluna e a tela a corta. Em telas onde a coluna fosse
-   * mais larga que a foto, o corte original dela (há estudantes pela metade)
-   * apareceria no meio do azul; por isso a moldura nunca é mais larga que os
-   * estudantes (já descontado o deslocamento deles para a esquerda). */
-  @media (min-width: 1024px) {
-    .hero__media {
-      justify-self: end;
-      width: min(100%, calc(var(--frame-h) * var(--students-w) + var(--students-shift)));
-    }
-
-    /* Centralização vertical na tela (pedido do cliente). O logo sai do fluxo
-     * para não empurrar o centro para baixo; os espaçadores iguais centralizam
-     * o miolo na altura inteira do Hero, e cada coluna se centraliza nele. */
-    .hero__stage {
-      position: relative;
-      padding-top: 0;
-    }
-
-    .hero__brand {
-      position: absolute;
-      /* 55 px até o topo do logo (altura = 0,183 × largura); a setinha
-       * (32 px) fica centralizada com ele. */
-      top: calc(55 * var(--dpx) - (32px - 110 * var(--dpx) * 0.183) / 2);
-      left: 0;
-    }
-
-    /* Em telas baixas, o miolo nunca sobe por cima do logo. */
-    .hero__spacer--top {
-      min-height: calc(110 * var(--dpx));
-    }
-
-    .hero__body {
-      align-items: center;
-    }
-
-    /* Sem o menino do canto, a foto sobrava vazia à esquerda: os estudantes
-     * andam para a esquerda e ficam a ~12 px da borda do painel, como na
-     * referência v2 do cliente (fração da altura da moldura). Só aqui: no
-     * desktop a foto passa da borda da tela; em telas menores ela cabe
-     * inteira no painel e o deslocamento mostraria o corte original dela
-     * (estudante pela metade) no meio do azul, à direita. */
-    .hero {
-      --students-shift: calc(var(--frame-h) * -0.085);
-    }
-
-    /* A margem reserva o espaço das cabeças: assim o que se centraliza é a
-     * imagem visível inteira (cabeças + painel), não só o retângulo. */
-    .hero__media {
-      margin-top: calc(var(--frame-h) * var(--students-top) - var(--students-drop));
-    }
+    /* Do botão ao topo do painel (inclui as cabeças acima dele). */
+    margin: var(--hero-photo-gap) auto 0;
   }
 
   .hero__frame,
@@ -371,20 +343,193 @@ const widths = [640, 960, 1280, 1680, 2100, geometry.frame.width];
   }
 
   .hero__frame {
-    left: calc(-1 * var(--panel-pad));
     border-radius: var(--panel-radius);
     background: var(--color-hero-panel);
   }
 
-  /* Recorta só a base (na altura da base do painel): topo, esquerda e direita
-   * livres (cabeças, folga do painel, sangria). Sem o menino do canto, nada
-   * da foto encosta na borda esquerda, então ela não precisa de corte. */
+  /* Blocos de xis dos lados do painel. Cada bloco fica colado à lateral e
+   * mostra (overflow: hidden) só as colunas e linhas que cabem INTEIRAS:
+   * - largura: espaço livre até a borda da tela (menos --x-edge), arredondado
+   *   para baixo em colunas inteiras. O corte cai no meio do vão entre duas
+   *   colunas (3,35 + 11,9 × n unidades a partir do painel);
+   * - altura: as linhas que cabem no painel; o corte cai no meio do vão
+   *   entre duas linhas (11,4 × n − 1).
+   * Unidade --x-unit: altura do painel no desktop; no celular, a mesma conta
+   * pela largura, para os xis não ficarem enormes no painel mais alto. */
+  .hero__xfill {
+    --x-edge: 20px;
+    --x-space: calc((100vw - var(--panel-w)) / 2 - var(--x-edge));
+    position: absolute;
+    top: 0;
+    width: max(
+      0px,
+      round(down, var(--x-space) - var(--x-unit) * 0.0335, var(--x-unit) * 0.119) + var(--x-unit) * 0.0335
+    );
+    height: calc(
+      round(down, var(--frame-h) + var(--x-unit) * 0.05, var(--x-unit) * 0.114) - var(--x-unit) * 0.01
+    );
+    overflow: hidden;
+    pointer-events: none;
+  }
+
+  .hero__xfill--l {
+    right: 100%;
+  }
+
+  .hero__xfill--r {
+    left: 100%;
+  }
+
+  .hero__xfill svg {
+    position: absolute;
+    top: 0;
+    /* = X_FILL_W e X_FILL_H do topo do arquivo, ÷ 100. */
+    width: calc(var(--x-unit) * 1.4635);
+    height: calc(var(--x-unit) * 1.7045);
+    /* O reset global limita SVGs à largura do pai (o bloco é mais estreito). */
+    max-width: none;
+    overflow: visible;
+  }
+
+  .hero__xfill--l svg {
+    right: 0;
+  }
+
+  .hero__xfill--r svg {
+    left: 0;
+  }
+
+  /* Tons: do azul do logo (colado na foto) ao azul-claro do fim do degradê
+   * de "aprovação" (90%), em degraus. Um tom só por xis. */
+  .hero__xt-0 {
+    fill: var(--color-blue);
+  }
+
+  .hero__xt-1 {
+    fill: color-mix(in srgb, var(--color-blue), var(--color-blue-light) 30%);
+  }
+
+  .hero__xt-2 {
+    fill: color-mix(in srgb, var(--color-blue), var(--color-blue-light) 55%);
+  }
+
+  .hero__xt-3 {
+    fill: color-mix(in srgb, var(--color-blue), var(--color-blue-light) 75%);
+  }
+
+  .hero__xt-4 {
+    fill: color-mix(in srgb, var(--color-blue), var(--color-blue-light) 90%);
+  }
+
+  /* Medidas anteriores (× --x-unit), guardadas:
+   * 2ª: tl: left -0.2535, top 0.0055, width 0.202, height 0.197
+   *     título: lado 0,32 em, 0,155 em depois da palavra, base 0,28 em acima
+   *     da linha de base, margem negativa para não ocupar espaço
+   * 1ª: tl: left -0.174, top -0.256, width 0.479, height 0.39
+   *     br: right -0.219, bottom -0.168, width 0.378, height 0.308 */
+
+  /* ---------- Giro dos xis (pedido do cliente): de tempos em tempos, um xis
+   * gira 45° rápido e vira cruz, fica um pouco assim e gira mais 45° rápido,
+   * voltando a ser xis (o desenho é igual a cada 90°). Um de cada vez, numa
+   * ordem fixa que alterna os lados, com intervalos desiguais (2 a 3,4 s),
+   * para ser um detalhe que se sente mais do que se nota. Ciclo de 36 s; o
+   * giro dura ~250 ms. Só CSS: cada xis tem a mesma animação com um atraso
+   * diferente (.hero__spin--N, N = vez dele). */
+  .hero__spin {
+    transform-box: fill-box;
+    transform-origin: center;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .hero__spin {
+      animation: hero-x-spin 36s infinite;
+    }
+
+    .hero__spin--1 {
+      animation-delay: 1.5s;
+    }
+
+    .hero__spin--2 {
+      animation-delay: 3.5s;
+    }
+
+    .hero__spin--3 {
+      animation-delay: 6.6s;
+    }
+
+    .hero__spin--4 {
+      animation-delay: 8.8s;
+    }
+
+    .hero__spin--5 {
+      animation-delay: 12.2s;
+    }
+
+    .hero__spin--6 {
+      animation-delay: 14.2s;
+    }
+
+    .hero__spin--7 {
+      animation-delay: 17s;
+    }
+
+    .hero__spin--8 {
+      animation-delay: 19.4s;
+    }
+
+    .hero__spin--9 {
+      animation-delay: 22.4s;
+    }
+
+    .hero__spin--10 {
+      animation-delay: 24.5s;
+    }
+
+    .hero__spin--11 {
+      animation-delay: 27.1s;
+    }
+
+    .hero__spin--12 {
+      animation-delay: 30.4s;
+    }
+
+    .hero__spin--13 {
+      animation-delay: 32.6s;
+    }
+
+    .hero__spin--14 {
+      animation-delay: 35.3s;
+    }
+  }
+
+  /* 36 s: 0,7% ≈ 250 ms de giro; parado como cruz por ~1,2 s. */
+  @keyframes hero-x-spin {
+    0% {
+      transform: rotate(0deg);
+      animation-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1);
+    }
+
+    0.7% {
+      transform: rotate(45deg);
+    }
+
+    4% {
+      transform: rotate(45deg);
+      animation-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1);
+    }
+
+    4.7%,
+    100% {
+      transform: rotate(90deg);
+    }
+  }
+
+  /* Recorta só a base (na altura da base do painel): topo e laterais livres
+   * (cabeças e braços passam do painel, como no print). */
   .hero__students-clip {
     clip-path: inset(-200% -100% 0 -100%);
   }
 
-  /* A camada usa a altura da moldura como escala e o canto esquerdo dela
-   * como origem: a mesma geometria do recorte gerado pelo pipeline. */
   .hero__media :global(picture) {
     display: block;
     height: 100%;
@@ -397,109 +542,51 @@ const widths = [640, 960, 1280, 1680, 2100, geometry.frame.width];
     height: 100%;
   }
 
+  /* A camada usa a altura do painel (× a escala) como unidade: a mesma
+   * geometria do recorte gerado pelo pipeline. */
   .hero__students {
     position: absolute;
-    left: var(--students-shift);
-    top: calc(var(--students-drop) - var(--frame-h) * var(--students-top));
-    width: calc(var(--frame-h) * var(--students-w));
-    height: calc(var(--frame-h) * var(--students-h));
+    left: calc(var(--panel-w) / 2 - var(--students-unit) * var(--students-center));
+    top: calc(var(--frame-h) * var(--students-lift) * -1);
+    width: calc(var(--students-unit) * var(--students-w));
+    height: calc(var(--students-unit) * var(--students-h));
     will-change: transform;
   }
 
-  /* ---------- Tablet */
-  @media (max-width: 1023px) {
-    .hero {
-      --frame-h: 30vw;
-    }
-
-    .hero__main {
-      height: auto;
-    }
-
-    .hero__stage {
-      padding-top: 28px;
-    }
-
-    .hero__brand {
-      margin-left: var(--gutter);
-    }
-
-    .hero__logo {
-      width: 150px;
-    }
-
-    /* No tablet/celular a navegação (com o "Faça parte") aparece logo ao
-     * rolar e o menu tem o botão; no topo do Hero ele ficaria espremido. */
-    .hero :global(.hero__join) {
-      display: none;
-    }
-
-    .hero__spacer--top {
-      flex: none;
-      height: 48px;
-    }
-
-    .hero__spacer--bottom {
-      flex: none;
-      height: calc(var(--map-h) / 2 + 32px);
-      min-height: 0;
-    }
-
-    .hero__body {
-      grid-template-columns: minmax(0, 1fr);
-      padding-left: 0;
-    }
-
-    .hero__copy {
-      padding: 0 var(--gutter);
-      max-width: 720px;
-    }
-
-    .hero__lead {
-      max-width: 620px;
-      margin-top: 20px;
-    }
-
-    .hero__actions {
-      gap: 14px;
-      margin-top: 24px;
-    }
-
-    .hero__media {
-      /* Espaço para as cabeças que passam do topo da moldura. */
-      margin: calc(var(--frame-h) * var(--students-top) + 40px) 0 0 var(--gutter);
-    }
+  /* ---------- Bot: camada atrás de todo o conteúdo do Hero (z-index negativo,
+   * dentro do empilhamento da seção). Só aparece quando o script o posiciona. */
+  .hero__sky {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
   }
 
-  /* ---------- Celular */
+  .hero__sky :global(.hero__bot) {
+    position: absolute;
+    left: 0;
+    top: 0;
+    max-width: none;
+    visibility: hidden;
+    will-change: transform;
+  }
+
+  .hero__sky :global(.hero__bot[data-ready]) {
+    visibility: visible;
+  }
+
+  /* ---------- Celular: o painel ocupa a largura e fica mais alto; a foto
+   * (bem mais larga que a tela) é cortada nas laterais do painel, mostrando
+   * o centro da turma. */
   @media (max-width: 639px) {
-    .hero {
-      --frame-h: 36vw;
+    /* O painel ocupa a largura toda: sobra só uma coluna de cada lado,
+     * quase colada na borda da tela. */
+    .hero__xfill {
+      --x-edge: 4px;
     }
 
-    .hero__logo {
-      width: 130px;
-    }
-
-    .hero__spacer--top {
-      height: 40px;
-    }
-
-    .hero__lead {
-      text-align: left;
-    }
-
-    .hero__actions :global(.btn) {
-      flex: 1 1 auto;
-    }
-
-    .hero {
-      --panel-pad: 10px;
-      --panel-radius: 16px;
-    }
-
-    .hero__media {
-      margin-left: 14px;
+    .hero__students-clip {
+      clip-path: inset(-200% 0 0 0 round 0 0 var(--panel-radius) var(--panel-radius));
     }
   }
 </style>

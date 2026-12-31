@@ -1,6 +1,6 @@
 ---
-/** Link de texto da navegação: sublinhado que desliza da esquerda (mesmo
- *  ritmo do botão). Destino sempre via config/links.ts. */
+/** Link de texto da navegação (fica azul no hover). Destino sempre via
+ *  config/links.ts. */
 import type { ActionId } from '../config/links';
 import { resolveAction } from '../lib/destination';
 
@@ -20,6 +20,9 @@ const Tag = resolved.tag;
 </Tag>
 
 <style>
+  /* Sem sublinhado (pedido do cliente): no hover o texto fica azul, com uma
+   * transição rápida. O crescimento e o afastamento dos vizinhos ficam na
+   * barra (Nav.astro), que sabe quem está ao lado. */
   .nav-link {
     position: relative;
     display: inline-block;
@@ -29,33 +32,21 @@ const Tag = resolved.tag;
     color: var(--color-ink);
     font-family: var(--font-sans);
     font-size: var(--fs-nav);
-    font-weight: var(--fw-regular);
+    font-weight: var(--fw-text);
     line-height: 1.2;
     text-decoration: none;
     white-space: nowrap;
     cursor: pointer;
-  }
-
-  .nav-link::after {
-    content: '';
-    position: absolute;
-    left: 0;
-    right: 0;
-    bottom: 0.15em;
-    height: 2px;
-    background: var(--color-blue);
-    transform: scaleX(0);
-    transform-origin: left center;
-    transition: transform var(--dur-button) var(--ease-out);
+    transition: color 180ms var(--ease-out);
   }
 
   @media (hover: hover) {
-    .nav-link:hover::after {
-      transform: scaleX(1);
+    .nav-link:hover {
+      color: var(--color-blue);
     }
   }
 
-  .nav-link:focus-visible::after {
-    transform: scaleX(1);
+  .nav-link:focus-visible {
+    color: var(--color-blue);
   }
 </style>

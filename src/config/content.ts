@@ -31,30 +31,35 @@ export const CONTENT = {
     label: 'Navegação principal',
     openMenu: 'Abrir menu',
     closeMenu: 'Fechar menu',
-    /** Setinha ao lado do logo no Hero (leitor de tela). */
-    peek: 'Mostrar navegação',
     items: [
-      { label: 'Início', action: 'navHome' },
       { label: 'O que é', action: 'navWhatIs' },
       { label: 'Como funciona', action: 'navHowItWorks' },
-      { label: 'Quem somos', action: 'navAbout' },
+      { label: 'Plataforma', action: 'navPlatform' },
       { label: 'Resultados', action: 'navResults' },
-      { label: 'Contato', action: 'navContact' },
+      { label: 'Quem somos', action: 'navAbout' },
     ],
-    cta: { label: 'Faça parte', action: 'navJoin' },
+    studentArea: { label: 'Área do aluno', action: 'navStudentArea' },
+    cta: { label: 'Fazer a mentoria', action: 'navJoin' },
   },
 
   hero: {
-    title: [
-      { text: 'Estudar muito é diferente de ' },
-      { text: 'saber para onde ir', accent: true },
-      { text: '.' },
-    ] satisfies TextPart[],
-    lead: 'O MAPA transforma o que os seus resultados mostram em uma rota de estudos feita para você — acompanhada de perto, semana após semana.',
-    primary: { label: 'Quero fazer a mentoria', action: 'heroPrimary' },
-    secondary: { label: 'Como funciona', action: 'heroSecondary' },
+    // A 2ª parte (em azul) vai para a linha de baixo, como no print.
+    // "MAPA" em maiúsculas, como o nome da marca (pedido do cliente, 2026-12-30).
+    title: [{ text: 'O MAPA da sua ' }, { text: 'aprovação', accent: true }] satisfies TextPart[],
+    lead: 'Uma mentoria que te acompanha individualmente',
+    primary: { label: 'Fazer a mentoria', action: 'heroPrimary' },
+    // Não é botão: legenda ao lado de "Fazer a mentoria", que diz o que ele
+    // faz (abre a conversa no WhatsApp). Uma linha por item, como no print.
+    primaryHint: ['Conversar pelo', 'Whatsapp'],
     photoAlt:
       'Turma de estudantes da mentoria O MAPA, de camiseta azul-marinho, sorrindo e fazendo pose em sala de aula',
+  },
+
+  // Não aparecem na tela (o print não tem título na faixa): servem ao leitor
+  // de tela. Troque se o design ganhar um título visível.
+  approved: {
+    title: 'Nossos aprovados',
+    stripLabel: 'Aprovados da mentoria',
   },
 
   whatIs: {

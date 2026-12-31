@@ -2,11 +2,12 @@
 /**
  * Botão ÚNICO do site.
  *
- * Efeito: no hover/foco, a versão com cores invertidas entra como uma "cortina"
- * da esquerda para a direita (~300 ms) e se desfaz suavemente ao sair.
- * Técnica: uma segunda camada (fundo + texto invertidos) revelada com
- * clip-path. Assim o texto inverte exatamente onde a cortina passa, em vez de
- * trocar de cor de uma vez.
+ * Efeito (o mesmo dos links da barra, a pedido do cliente; substitui a antiga
+ * "cortina" de cores invertidas): no hover, o botão cresce um pouco e os
+ * elementos vizinhos se afastam de leve (os de antes para a esquerda, os de
+ * depois para a direita), com o afastamento um pouco mais lento. Só
+ * `transform`: fluido e sem recalcular o layout. Fica no CSS global abaixo,
+ * para valer em qualquer lugar onde o botão estiver.
  *
  * O destino vem de `config/links.ts` (via `action`); nunca de um href solto.
  */
@@ -14,7 +15,7 @@ import { CONTENT } from '../config/content';
 import type { ActionId } from '../config/links';
 import { resolveAction } from '../lib/destination';
 
-export type ButtonVariant = 'primary' | 'outline' | 'danger' | 'light';
+export type ButtonVariant = 'primary' | 'outline' | 'navy' | 'light';
 
 interface Props {
   action: ActionId;
@@ -22,18 +23,52 @@ interface Props {
   variant?: ButtonVariant;
   /** Seta ↗ no canto (botão "Assistir vídeo completo"). */
   arrow?: boolean;
+  /** Seta › depois do texto (botões da nav e do Hero). */
+  chevron?: boolean;
+  /** id de um texto que explica o botão (aria-describedby), por exemplo a
+   *  legenda "Conversar pelo Whatsapp" ao lado de "Fazer a mentoria". */
+  describedBy?: string;
+  /** No hover, desfoca o resto da página (lib/focus-blur.ts). Só nos
+   *  botões "Fazer a mentoria", a pedido do cliente. */
+  focusBlur?: boolean;
   class?: string;
 }
 
-const { action, label, variant = 'primary', arrow = false, class: className } = Astro.props;
+const {
+  action,
+  label,
+  variant = 'primary',
+  arrow = false,
+  chevron = false,
+  describedBy,
+  focusBlur = false,
+  class: className,
+} = Astro.props;
 const resolved = resolveAction(action);
 const Tag = resolved.tag;
 ---
 
-<Tag {...resolved.attrs} class:list={['btn', `btn--${variant}`, className]} data-action={action}>
-  <span class="btn__label">{label}</span>
-  <span class="btn__fill" aria-hidden="true">
-    <span class="btn__label">{label}</span>
+<Tag
+  {...resolved.attrs}
+  class:list={['btn', `btn--${variant}`, className]}
+  data-action={action}
+  aria-describedby={describedBy}
+  data-focus-blur={focusBlur ? '' : undefined}
+>
+  <span class="btn__label">
+    {label}
+    {chevron && (
+      <svg class="btn__chevron" viewBox="0 0 10 18" aria-hidden="true" focusable="false">
+        <path
+          d="M2 2l6 7-6 7"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        />
+      </svg>
+    )}
   </span>
   {resolved.external && <span class="visually-hidden">{CONTENT.a11y.newTab}</span>}
   {arrow && (
@@ -45,11 +80,9 @@ const Tag = resolved.tag;
 
 <style>
   .btn {
-    /* Cada variante define só estas 5 cores. */
+    /* Cada variante define só estas cores. */
     --btn-bg: var(--color-blue);
     --btn-fg: var(--color-white);
-    --btn-bg-inv: var(--color-white);
-    --btn-fg-inv: var(--color-blue);
     --btn-border: var(--color-blue);
     --btn-border-width: var(--button-border);
 
@@ -60,74 +93,50 @@ const Tag = resolved.tag;
     min-height: var(--button-height);
     padding: 0 var(--button-pad-x);
     border: var(--btn-border-width) solid var(--btn-border);
-    border-radius: 0;
+    border-radius: var(--button-radius);
     background: var(--btn-bg);
     color: var(--btn-fg);
     font-family: var(--font-sans);
     font-size: var(--fs-button);
-    font-weight: var(--fw-regular);
+    font-weight: var(--fw-button);
     line-height: 1;
     white-space: nowrap;
     text-decoration: none;
     cursor: pointer;
     -webkit-tap-highlight-color: transparent;
     user-select: none;
+    /* Crescer: rápido. (O afastamento dos vizinhos, mais lento, está no CSS
+     * global abaixo.) */
+    transition: transform var(--dur-btn-grow) var(--ease-out);
   }
 
   .btn--outline {
     --btn-bg: var(--color-white);
     --btn-fg: var(--color-blue);
-    --btn-bg-inv: var(--color-blue);
-    --btn-fg-inv: var(--color-white);
   }
 
-  .btn--danger {
-    --btn-bg: var(--color-red);
+  /* "Faça parte": marinho (era vermelho; o site ficou mais institucional). */
+  .btn--navy {
+    --btn-bg: var(--color-navy);
     --btn-fg: var(--color-white);
-    --btn-bg-inv: var(--color-white);
-    --btn-fg-inv: var(--color-red);
-    --btn-border: var(--color-red);
+    --btn-border: var(--color-navy);
   }
 
-  /* Sobre o vídeo não há borda: o azul-marinho cobre o botão inteiro. */
+  /* Sobre o vídeo não há borda. */
   .btn--light {
     --btn-bg: var(--color-white);
     --btn-fg: var(--color-navy);
-    --btn-bg-inv: var(--color-navy);
-    --btn-fg-inv: var(--color-white);
     --btn-border-width: 0px;
   }
 
   .btn__label {
     position: relative;
-    /* Ajuste óptico: a Poppins tem mais espaço acima das maiúsculas. */
-    padding-top: 0.08em;
-  }
-
-  .btn__fill {
-    position: absolute;
-    inset: 0;
-    display: flex;
+    display: inline-flex;
     align-items: center;
-    justify-content: center;
-    padding: 0 var(--button-pad-x);
-    background: var(--btn-bg-inv);
-    color: var(--btn-fg-inv);
-    clip-path: inset(0 100% 0 0);
-    transition: clip-path var(--dur-button) var(--ease-out);
-    pointer-events: none;
-  }
-
-  /* Só dispositivos com hover real: em telas de toque o "hover" ficaria preso. */
-  @media (hover: hover) {
-    .btn:hover .btn__fill {
-      clip-path: inset(0 0 0 0);
-    }
-  }
-
-  .btn:focus-visible .btn__fill,
-  .btn:active .btn__fill {
-    clip-path: inset(0 0 0 0);
+    /* Seta maior e mais afastada do texto, como no print do Hero. */
+    gap: 0.8em;
+    /* Ajuste óptico: a fonte tem mais espaço acima das maiúsculas. */
+    padding-top: 0.08em;
   }
 
   .btn:focus-visible {
@@ -139,6 +148,16 @@ const Tag = resolved.tag;
     outline-color: var(--color-white);
   }
 
+  .btn__chevron {
+    flex: none;
+    /* ≈ 1,1× a altura da letra (proporção 10:18 do desenho). */
+    width: 0.6em;
+    height: auto;
+    /* Compensa o ajuste óptico do texto (padding-top do rótulo). */
+    margin-top: -0.08em;
+    overflow: visible;
+  }
+
   .btn__arrow {
     position: absolute;
     right: calc(-2 * var(--dpx));
@@ -147,5 +166,36 @@ const Tag = resolved.tag;
     height: calc(32 * var(--dpx));
     color: var(--color-blue);
     pointer-events: none;
+  }
+</style>
+
+<style is:global>
+  /* Vizinhos de um botão (irmãos no mesmo contêiner): voltam devagar. */
+  .btn ~ *,
+  :has(~ .btn) {
+    transition: transform var(--dur-btn-push) var(--ease-push);
+  }
+
+  /* Só com hover real (no toque o estado ficaria preso) e sem movimento
+   * reduzido. O botão cresce e quem está ao lado se afasta o suficiente para
+   * não encostar. */
+  @media (hover: hover) and (prefers-reduced-motion: no-preference) {
+    .btn:hover {
+      transform: scale(var(--btn-grow));
+    }
+
+    /* "Fazer a mentoria" cresce mais; o afastamento dele (maior e nos dois
+     * eixos) é feito por lib/focus-blur.ts, junto com o desfoque. */
+    .btn[data-focus-blur]:hover {
+      transform: scale(var(--btn-grow-strong));
+    }
+
+    .btn:not([data-focus-blur]):hover ~ * {
+      transform: translateX(var(--btn-push));
+    }
+
+    :has(~ .btn:not([data-focus-blur]):hover) {
+      transform: translateX(calc(-1 * var(--btn-push)));
+    }
   }
 </style>

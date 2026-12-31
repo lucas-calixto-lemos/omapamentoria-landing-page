@@ -1,15 +1,16 @@
 ---
 /**
- * Navegação fixa no topo.
- * - Escondida enquanto o Hero está na tela; desce quando o Hero sai e sobe
- *   quando ele volta (nav.ts). Foco por teclado sempre a revela.
- * - < 1024 px: ícone + "Faça parte" + botão de menu, que abre um <dialog>
- *   em tela cheia (o <dialog> nativo já prende o foco e fecha com Esc).
+ * Navegação fixa no topo (layout de 2026-12-30): logo completo à esquerda,
+ * links no centro, "Área do aluno" e "Fazer a mentoria" à direita.
+ * - Sempre visível, sem sombra.
+ * - < 1024 px: logo + "Fazer a mentoria" + botão de menu, que abre um
+ *   <dialog> em tela cheia (o <dialog> nativo já prende o foco e fecha com Esc).
  */
 import { Image } from 'astro:assets';
-import icon from '../assets/brand/icon-color.png';
+import logo from '../assets/brand/logo-color.png';
 import { CONTENT } from '../config/content';
 import { resolveAction } from '../lib/destination';
+import VariantSwitch from '../sections/aprovados/VariantSwitch.astro';
 import Button from './Button.astro';
 import NavLink from './NavLink.astro';
 
@@ -17,10 +18,10 @@ const home = resolveAction('navHome');
 const { nav, brand } = CONTENT;
 ---
 
-<header id="site-nav" class="nav" data-nav data-visible="false">
+<header id="site-nav" class="nav" data-nav>
   <nav class="nav__bar" aria-label={nav.label}>
     <a class="nav__brand" {...home.attrs}>
-      <Image src={icon} alt={brand.iconAlt} width={48} densities={[1, 2, 3]} loading="eager" />
+      <Image src={logo} alt={brand.logoAlt} width={136} densities={[1, 2, 3]} loading="eager" />
     </a>
     <ul class="nav__links">
       {nav.items.map((item) => (
@@ -29,7 +30,16 @@ const { nav, brand } = CONTENT;
         </li>
       ))}
     </ul>
-    <Button class="nav__cta" action={nav.cta.action} label={nav.cta.label} variant="danger" />
+    <div class="nav__actions">
+      <Button
+        class="nav__btn nav__student"
+        action={nav.studentArea.action}
+        label={nav.studentArea.label}
+        variant="outline"
+        chevron
+      />
+      <Button class="nav__btn nav__cta" action={nav.cta.action} label={nav.cta.label} chevron focusBlur />
+    </div>
     <button class="nav__toggle" type="button" aria-haspopup="dialog" aria-controls="nav-menu" data-menu-open>
       <span class="visually-hidden">{nav.openMenu}</span>
       <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
@@ -52,9 +62,21 @@ const { nav, brand } = CONTENT;
         </li>
       ))}
     </ul>
-    <Button class="menu__cta" action={nav.cta.action} label={nav.cta.label} variant="danger" />
+    <div class="menu__actions">
+      <Button
+        class="menu__btn"
+        action={nav.studentArea.action}
+        label={nav.studentArea.label}
+        variant="outline"
+        chevron
+      />
+      <Button class="menu__btn" action={nav.cta.action} label={nav.cta.label} chevron />
+    </div>
   </dialog>
 </header>
+
+{/* Só no dev: clicar no "O" do logo troca a moldura dos cards. */}
+{import.meta.env.DEV && <VariantSwitch />}
 
 <script>
   import { initNav } from './nav';
@@ -64,33 +86,60 @@ const { nav, brand } = CONTENT;
 
 <style>
   .nav {
-    position: fixed;
-    inset: 0 0 auto;
+    position: sticky;
+    top: 0;
     z-index: var(--z-nav);
-    height: var(--nav-height);
+    /* Sem sombra, nem ao rolar (pedido do cliente). */
     background: var(--color-white);
-    transform: translateY(-100%);
-    transition: transform var(--dur-nav) var(--ease-in-out);
-    will-change: transform;
-  }
-
-  .nav[data-visible='true'],
-  .nav:focus-within {
-    transform: translateY(0);
-    transition-timing-function: var(--ease-out);
   }
 
   .nav__bar {
     display: flex;
     align-items: center;
-    height: 100%;
-    padding: 0 calc(7 * var(--dpx)) 0 calc(26 * var(--dpx));
+    gap: 24px;
+    max-width: calc(var(--nav-max) + 2 * var(--nav-pad-x));
+    height: var(--nav-height);
+    margin: 0 auto;
+    padding: 0 var(--nav-pad-x);
+  }
+
+  /* Desktop: três colunas, com as laterais sempre da mesma largura (1fr):
+   * os links ficam no centro da TELA, não no meio do espaço entre o logo e
+   * os botões (que são mais largos que o logo). Se a tela for estreita demais
+   * para isso, as laterais encolhem até o próprio conteúdo (max-content) e os
+   * links ficam o mais perto possível do centro, sem nada se sobrepor. */
+  @media (min-width: 1024px) {
+    .nav__bar {
+      display: grid;
+      grid-template-columns: minmax(max-content, 1fr) auto minmax(max-content, 1fr);
+    }
+
+    .nav__actions {
+      justify-self: end;
+    }
+  }
+
+  /* Notebooks (1024–1599 px): botões da barra um pouco mais justos e menos
+   * espaço entre as colunas, para sobrar lugar para os links ficarem no
+   * centro da tela. */
+  @media (min-width: 1024px) and (max-width: 1599px) {
+    .nav__bar {
+      column-gap: 12px;
+    }
+
+    .nav :global(.nav__btn) {
+      padding-inline: 14px 12px;
+    }
+
+    .nav :global(.nav__btn) :global(.btn__label) {
+      gap: 0.6em;
+    }
   }
 
   .nav__brand {
     display: block;
     flex: none;
-    width: calc(32 * var(--dpx));
+    width: 136px;
   }
 
   .nav__brand :global(img) {
@@ -98,17 +147,76 @@ const { nav, brand } = CONTENT;
     height: auto;
   }
 
+  /* Proporções da referência do cliente (barra do Linkd): espaço entre os
+   * links ≈ 2× o tamanho da letra. O espaço fica DENTRO de cada item
+   * (padding, não gap): o mouse nunca cai num vão entre dois links, então o
+   * efeito de hover não pisca ao passar de um para o outro. */
   .nav__links {
     display: flex;
-    gap: calc(84 * var(--dpx));
-    margin: 0 auto 0 calc(36 * var(--dpx));
+    flex: 1;
+    justify-content: center;
     padding: 0;
     list-style: none;
   }
 
-  .nav :global(.nav__cta) {
-    min-height: calc(42 * var(--dpx));
-    padding-inline: calc(23 * var(--dpx));
+  .nav__links li {
+    padding-inline: clamp(8px, 0.9vw, 16px);
+    /* Afastamento dos vizinhos: um pouco mais lento que a cor. */
+    transition: transform var(--dur-btn-push) var(--ease-push);
+  }
+
+  .nav__links :global(.nav-link) {
+    color: var(--color-navy);
+    transition:
+      color 180ms var(--ease-out),
+      transform var(--dur-btn-grow) var(--ease-out);
+  }
+
+  /* Azul no hover e no foco de teclado (vale também com movimento reduzido). */
+  @media (hover: hover) {
+    .nav__links li:hover :global(.nav-link) {
+      color: var(--color-blue);
+    }
+  }
+
+  .nav__links :global(.nav-link:focus-visible) {
+    color: var(--color-blue);
+  }
+
+  /* Hover: o link cresce um pouco e os vizinhos se afastam (os da esquerda
+   * vão para a esquerda, os da direita para a direita). Só transform: fluido
+   * e sem recalcular o layout. Mesmos valores dos botões (tokens --btn-*). */
+  @media (hover: hover) and (prefers-reduced-motion: no-preference) {
+    .nav__links li:hover :global(.nav-link) {
+      transform: scale(1.06);
+    }
+
+    .nav__links li:hover ~ li {
+      transform: translateX(var(--btn-push));
+    }
+
+    .nav__links li:has(~ li:hover) {
+      transform: translateX(calc(-1 * var(--btn-push)));
+    }
+  }
+
+  /* Seção em que a pessoa está (nav.ts marca aria-current). */
+  .nav__links :global(.nav-link[aria-current]) {
+    color: var(--color-blue);
+  }
+
+  /* Botões baixos e próximos, como na referência. */
+  .nav__actions {
+    display: flex;
+    flex: none;
+    gap: 8px;
+  }
+
+  .nav :global(.nav__btn),
+  .menu :global(.menu__btn) {
+    --button-border: 2px;
+    min-height: 40px;
+    padding-inline: 18px 16px;
     font-size: var(--fs-nav-cta);
   }
 
@@ -124,30 +232,77 @@ const { nav, brand } = CONTENT;
     cursor: pointer;
   }
 
-  /* ---------- Tablet e celular */
-  @media (max-width: 1023px) {
+  /* Telas médias (1024–1279 px): tudo um pouco mais compacto antes de virar
+   * menu, para os botões nunca passarem da borda. */
+  @media (max-width: 1279px) {
     .nav__bar {
-      gap: 12px;
-      padding: 0 calc(var(--gutter) - 10px) 0 var(--gutter);
+      gap: 16px;
     }
 
     .nav__brand {
-      width: 34px;
+      width: 120px;
+    }
+
+    .nav__links li {
+      padding-inline: 9px;
+    }
+
+    .nav__links :global(.nav-link) {
+      font-size: 14.5px;
+    }
+
+    .nav :global(.nav__btn) {
+      padding-inline: 14px 12px;
+      font-size: 14px;
+    }
+  }
+
+  @media (max-width: 1099px) {
+    .nav__links li {
+      padding-inline: 5px;
+    }
+
+    .nav :global(.nav__btn) {
+      padding-inline: 12px 11px;
+    }
+
+    .nav__links :global(.nav-link) {
+      font-size: 14px;
+    }
+  }
+
+  /* ---------- Tablet e celular */
+  @media (max-width: 1023px) {
+    .nav__bar {
+      gap: 8px;
+    }
+
+    .nav__brand {
+      width: 120px;
       margin-right: auto;
     }
 
-    .nav__links {
+    .nav__links,
+    .nav :global(.nav__student) {
       display: none;
     }
 
     .nav :global(.nav__cta) {
-      min-height: 40px;
-      padding-inline: 16px;
-      font-size: var(--fs-nav-cta);
+      min-height: 38px;
+      padding-inline: 14px 12px;
+      font-size: 14px;
     }
 
     .nav__toggle {
       display: block;
+      margin-right: -10px;
+    }
+  }
+
+  /* Celular estreito: só logo e menu (o botão está no menu e no Hero). */
+  @media (max-width: 379px) {
+    .nav :global(.nav__cta) {
+      display: none;
     }
   }
 
@@ -158,7 +313,7 @@ const { nav, brand } = CONTENT;
     height: 100dvh;
     max-height: none;
     margin: 0;
-    padding: 72px var(--gutter) 40px;
+    padding: 72px var(--page-pad) 40px;
     border: 0;
     background: var(--color-white);
     opacity: 0;
@@ -192,8 +347,8 @@ const { nav, brand } = CONTENT;
   .menu__close {
     display: block;
     position: absolute;
-    top: 6px;
-    right: calc(var(--gutter) - 10px);
+    top: 10px;
+    right: calc(var(--page-pad) - 10px);
   }
 
   .menu__links {
@@ -205,11 +360,14 @@ const { nav, brand } = CONTENT;
   }
 
   .menu :global(.menu__link) {
-    font-size: 26px;
+    color: var(--color-navy);
+    font-size: 24px;
   }
 
-  .menu :global(.menu__cta) {
-    align-self: flex-start;
+  .menu__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
   }
 
   :global(html:has(.menu[open])) {

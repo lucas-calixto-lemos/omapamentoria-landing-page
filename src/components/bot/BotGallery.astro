@@ -1,0 +1,108 @@
+---
+/**
+ * Galeria do bot: SÓ no `npm run dev`, em http://localhost:4321/dev/bot
+ * (rota criada em astro.config.ts; não vai para o site publicado).
+ * Serve para ver as expressões e testar o movimento seguindo o mouse.
+ */
+import Base from '../../layouts/Base.astro';
+import Bot from './Bot.astro';
+import { EXPRESSIONS, type Expression } from './bot-shapes';
+
+const names = Object.keys(EXPRESSIONS) as Expression[];
+---
+
+<Base>
+  <main id="conteudo" class="gallery">
+    <h1>Bot</h1>
+    <p>Mova o mouse na área azul-clara: ele segue, com o rastro do lado oposto.</p>
+    <div class="gallery__stage" data-stage>
+      <Bot class="gallery__star" data-star />
+    </div>
+    <div class="gallery__actions">
+      <button type="button" data-spawn>
+        Nascer de novo
+      </button>
+    </div>
+    <ul class="gallery__list">
+      {names.map((name) => (
+        <li>
+          <button type="button" data-expression={name}>
+            <Bot expression={name} size={132} />
+            {name}
+          </button>
+        </li>
+      ))}
+    </ul>
+  </main>
+</Base>
+
+<script>
+  import { Bot, runBot } from './bot';
+  import type { Expression } from './bot-shapes';
+
+  const stage = document.querySelector<HTMLElement>('[data-stage]');
+  const star = stage?.querySelector<SVGSVGElement>('[data-star]');
+  if (stage && star) {
+    const bot = new Bot(star, { x: stage.clientWidth / 2, y: stage.clientHeight / 2, radius: 80 });
+    runBot(bot, stage);
+    const follow = (e: PointerEvent): void => {
+      const box = stage.getBoundingClientRect();
+      bot.moveTo(e.clientX - box.left, e.clientY - box.top);
+      bot.lookAt(e.clientX - box.left, e.clientY - box.top);
+    };
+    stage.addEventListener('pointermove', follow);
+    stage.addEventListener('pointerdown', follow);
+    document.querySelector('[data-spawn]')?.addEventListener('click', () => bot.spawn());
+    document.querySelectorAll<HTMLElement>('[data-expression]').forEach((button) => {
+      button.addEventListener('click', () => bot.setExpression(button.dataset['expression'] as Expression));
+    });
+  }
+</script>
+
+<style>
+  .gallery {
+    max-width: var(--container);
+    margin-inline: auto;
+    padding: 40px var(--page-pad);
+    color: var(--color-navy);
+  }
+
+  .gallery__stage {
+    position: relative;
+    height: 420px;
+    margin-block: 20px;
+    overflow: hidden;
+    border-radius: var(--panel-radius);
+    background: var(--color-blue-tint);
+    touch-action: none;
+  }
+
+  .gallery__stage :global(.gallery__star) {
+    position: absolute;
+    left: 0;
+    top: 0;
+  }
+
+  .gallery button {
+    padding: 10px 16px;
+    border: 2px solid var(--color-blue-soft);
+    border-radius: var(--panel-radius);
+    background: var(--color-white);
+    cursor: pointer;
+  }
+
+  .gallery__list {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+    gap: 12px;
+    margin-top: 20px;
+    padding: 0;
+    list-style: none;
+  }
+
+  .gallery__list button {
+    display: grid;
+    justify-items: center;
+    width: 100%;
+  }
+</style>

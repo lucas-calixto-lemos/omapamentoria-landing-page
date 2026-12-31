@@ -1,0 +1,36 @@
+---
+/**
+ * TEMPORÁRIO, só no `npm run dev` (incluído em Nav.astro; nunca vai para o
+ * build): clicar no "O" do logo "OMAPA" alterna os cards entre com moldura
+ * (`framed`) e sem moldura (`full`). Não desenha nada na página, para não
+ * atrapalhar a prévia. A escolha fica salva no navegador (localStorage).
+ * Apague este arquivo e o uso dele quando a versão for escolhida.
+ */
+---
+
+<script>
+  const KEY = 'omapa-card-variant';
+  /** Faixa horizontal do "O" dentro da imagem do logo (medida no PNG:
+   *  23–36,5% da largura), com 1% de folga de cada lado. */
+  const O_FROM = 0.22;
+  const O_TO = 0.375;
+
+  // Busca os cards a cada troca: a corrente de aprovados cria cópias deles.
+  const cards = (): NodeListOf<HTMLElement> => document.querySelectorAll<HTMLElement>('[data-approved-card]');
+  const apply = (variant: string): void => cards().forEach((card) => (card.dataset['variant'] = variant));
+
+  const saved = localStorage.getItem(KEY);
+  if (saved === 'framed' || saved === 'full') apply(saved);
+
+  document.querySelector<HTMLElement>('[data-nav] .nav__brand')?.addEventListener('click', (event) => {
+    const img = (event.currentTarget as HTMLElement).querySelector('img');
+    if (!img) return;
+    const box = img.getBoundingClientRect();
+    const x = (event.clientX - box.left) / box.width;
+    if (x < O_FROM || x > O_TO) return; // fora do "O": o logo funciona normal
+    event.preventDefault();
+    const next = cards()[0]?.dataset['variant'] === 'framed' ? 'full' : 'framed';
+    localStorage.setItem(KEY, next);
+    apply(next);
+  });
+</script>

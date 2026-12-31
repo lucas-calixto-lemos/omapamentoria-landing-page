@@ -7,7 +7,7 @@
  * esquerdo do Hero. O Hero da print tem 1366 × 777 px do design; como antes,
  * o mosaico cobre o Hero como `preserveAspectRatio="xMaxYMin slice"`.
  *
- * O azul da seção 2 usa a MESMA transformação, só deslocada pela distância
+ * O da seção 2 usa a MESMA transformação, só deslocada pela distância
  * entre o topo do Hero e o topo da seção: é a continuação do cinza.
  */
 import { prefersReducedMotion, watchReducedMotion } from '../../lib/motion';
@@ -85,8 +85,8 @@ export function initMosaics(): void {
     for (const m of mosaics) {
       const plane = m.querySelector<HTMLElement>('[data-mosaic-plane]');
       if (!plane) continue;
-      // O azul só aparece acima do retângulo branco da seção 2 (como na print).
-      const clipTo = m.dataset['mosaic'] === 'blue' ? document.querySelector('.what-is__box') : null;
+      // O da seção 2 só aparece acima do retângulo branco (como na print).
+      const clipTo = m.dataset['mosaic'] !== 'gray' ? document.querySelector('.what-is__box') : null;
       if (clipTo) {
         const top = m.parentElement?.getBoundingClientRect().top ?? 0;
         m.style.height = `${Math.max(0, clipTo.getBoundingClientRect().top - top)}px`;
@@ -116,3 +116,11 @@ export function initMosaics(): void {
   mosaics.forEach((m) => io.observe(m));
   watchReducedMotion(sync);
 }
+
+/**
+ * Paleta marinho (fundo + 5 tons) para a seção 2 institucional. Não vem de
+ * um PNG do cliente: são os tons do mosaico azul trazidos para o marinho da
+ * marca, com a mesma ordem (claro/escuro) e diferenças bem menores, para o
+ * desenho ficar discreto.
+ */
+export const MOSAIC_NAVY = ['#00162e', '#031d39', '#001127', '#0d2d52', '#082543', '#000d1f'];

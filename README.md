@@ -1,7 +1,7 @@
 # O MAPA Mentoria: landing page
 
 Site estático feito com **Astro 7 + TypeScript + CSS com tokens**, sem framework de UI nem biblioteca de animação.
-Nesta etapa a página tem três seções: **Hero**, **O que é** e **Vídeo**. A estrutura já está pronta para receber as próximas.
+Nesta etapa a página tem duas seções: **Hero** e **Aprovados** (layout de 2026-12-30). **O que é** e **Vídeo** estão fora da página por enquanto, com o código guardado. A estrutura já está pronta para receber as próximas.
 
 ---
 
@@ -35,6 +35,7 @@ Na primeira vez, instale o navegador dos testes com `npx playwright install chro
 src/
 ├─ config/                 ← O QUE MUDA COM FREQUÊNCIA FICA AQUI
 │  ├─ content.ts           todos os textos
+│  ├─ approved.ts          lista de aprovados (nome, curso, instituição, foto)
 │  ├─ links.ts             destinos de TODOS os botões (pendentes = PENDING)
 │  ├─ sections.ts          ids das seções (âncoras)
 │  └─ security.ts          CSP e cabeçalhos HTTP (fonte única)
@@ -46,26 +47,31 @@ src/
 │  ├─ spotlight.ts         "vídeo em destaque escurece o resto"
 │  └─ destination.ts       traduz um destino de links.ts em <a>/<button>
 ├─ components/             peças reutilizáveis
-│  ├─ Button.astro         botão ÚNICO do site (efeito de inversão deslizante)
+│  ├─ Button.astro         botão ÚNICO do site (hover: cresce e afasta os vizinhos)
+│  ├─ ApprovedCard.astro   card de aprovado (versões `framed` e `full`)
 │  ├─ NavLink.astro        link de texto do menu
-│  ├─ Nav.astro + nav.ts   navegação fixa que aparece/recolhe + menu mobile
+│  ├─ Nav.astro + nav.ts   barra fixa no topo (logo, links, Área do aluno, Fazer a mentoria) + menu mobile
 │  ├─ Section.astro        invólucro de TODA seção (id + véu de escurecimento)
 │  ├─ HorizontalScroller.astro + horizontal-scroller.ts + horizontal-scroll-logic.ts
+│  ├─ bot/                 bot flutuante (fantasminha): desenho, expressões e movimento.
+│  │                       Guia de uso em bot/README.md; galeria no dev em /dev/bot
 │  ├─ brand/MapMosaic.astro   mosaico de fundo (arte do cliente vetorizada em mosaic-art.ts)
-│  ├─ map3d/               mapa 3D (CSS 3D): Map3D.astro, MapPanel.astro (recursivo),
-│  │                       map-art.ts (geometria da arte), map3d.ts (abrir, mouse)
-│  └─ living-line/         curvas "vivas" em canvas: geometry.ts (puro), scenes.ts
-│                          (onde ficam em cada seção), living-line.ts (desenho)
+│  └─ map3d/               mapa 3D (CSS 3D): Map3D.astro, MapPanel.astro (recursivo),
+│                          map-art.ts (geometria da arte), map3d.ts (abrir, mouse)
 ├─ sections/               uma pasta por seção, isolada
-│  ├─ hero/                Hero.astro + hero.motion.ts (scroll + parallax de mouse)
-│  ├─ ponte-mapa/          MapBridge.astro: o mapa 3D na divisa Hero / seção 2
+│  ├─ hero/                Hero.astro + hero.motion.ts (profundidade da foto + parallax de mouse)
+│  │                       + hero-bot.ts (o bot nasce à esquerda e vai passear à direita)
+│  ├─ ponte-mapa/          MapBridge.astro: o mapa 3D na divisa Hero / faixa de aprovados
+│                          (FORA da página por enquanto; guardado para reposicionar)
+│  ├─ aprovados/           Aprovados.astro + marquee.ts: corrente de cards sem fim (direita → esquerda)
+│  │                       (VariantSwitch.astro é temporário e só aparece no dev)
 │  ├─ o-que-e/             OQueE.astro
 │  └─ video/               VideoSection.astro + video.ts
 ├─ assets/                 imagens/vídeo JÁ PROCESSADOS (o Astro gera AVIF/WebP)
 ├─ layouts/Base.astro      <head>, fonte, skip-link
 └─ pages/index.astro       a página = lista ordenada de seções
 tests/unit/                regras puras (scroll horizontal, destaque, links, segurança, profundidade,
-                           parallax de mouse, curvas vivas, mapa 3D)
+                           parallax de mouse, mapa 3D)
 tests/e2e/                 comportamento no navegador real (desktop + celular + movimento reduzido)
 scripts/media/             pipeline reproduzível da foto (Python) e do vídeo (ffmpeg)
 ```
@@ -108,7 +114,7 @@ Exemplo: "Como funciona".
    ```
 
    - Use só variáveis de `tokens.css`. Medidas do design em "px do design": `calc(N * var(--dpx))`.
-   - Fundo **opaco** e `z-index: var(--z-section)`: o Hero desliza por trás das seções seguintes (parallax).
+   - Fundo **opaco** e `z-index: var(--z-section)`, para ficar sobre o fundo das seções anteriores.
    - O véu que escurece quando o vídeo está em destaque já vem do `<Section>`. Não precisa de código.
 
 4. **Página:** importe e posicione em `src/pages/index.astro`.
@@ -122,15 +128,16 @@ Exemplo: "Como funciona".
 
 Ficam em `src/config/links.ts` como `PENDING`. Eles renderizam `<button type="button">` com visual e hover completos. O clique não navega, não pula para o topo e não gera erro.
 
-| Onde      | Botão                  | Chave           |
-| --------- | ---------------------- | --------------- |
-| Hero      | Quero fazer a mentoria | `heroPrimary`   |
-| Hero      | Como funciona          | `heroSecondary` |
-| Navegação | Como funciona          | `navHowItWorks` |
-| Navegação | Quem somos             | `navAbout`      |
-| Navegação | Resultados             | `navResults`    |
-| Navegação | Contato                | `navContact`    |
-| Navegação | Faça parte             | `navJoin`       |
+| Onde      | Botão                                   | Chave            |
+| --------- | --------------------------------------- | ---------------- |
+| Hero      | Fazer a mentoria (vai abrir o WhatsApp) | `heroPrimary`    |
+| Navegação | O que é                                 | `navWhatIs`      |
+| Navegação | Como funciona                           | `navHowItWorks`  |
+| Navegação | Plataforma                              | `navPlatform`    |
+| Navegação | Resultados                              | `navResults`     |
+| Navegação | Quem somos                              | `navAbout`       |
+| Navegação | Área do aluno                           | `navStudentArea` |
+| Navegação | Fazer a mentoria                        | `navJoin`        |
 
 Já definidos: "Assistir vídeo completo" (Instagram, nova aba), "Início" e o ícone (topo), "O que é" (seção 2).
 
@@ -145,13 +152,29 @@ Para definir um destino, troque `PENDING` por `{ kind: 'external', href: 'https:
 - **Roda do mouse suavizada, sem biblioteca** (`lib/smooth-scroll.ts`, pedido do cliente): cada clique da roda move um alvo e a página desliza até ele (~0,3 s). Teclado, barra, âncoras, toque e movimento reduzido continuam nativos. A roda já usada pelo retângulo da seção 2 é respeitada. Todos os efeitos leem a posição num único `requestAnimationFrame`.
 - **Profundidade do Hero com duas camadas:** o cenário fica fixo na moldura e os estudantes (recortados) sobem ao rolar. A camada dos estudantes continua abaixo da moldura (`FOOTROOM`). Um teste garante que a subida máxima é sempre menor que essa sobra, para nunca abrir vão.
 - **Destaque do vídeo:** o vídeo entra "em destaque" ao ocupar 80% do espaço que pode ocupar na tela e sai abaixo de 55%. A diferença evita piscar.
-- **Botão com cortina por `clip-path`:** a camada invertida é revelada da esquerda para a direita. O texto inverte exatamente onde a cortina passa.
+- **Hover de botões e links da barra:** o elemento cresce um pouco e os vizinhos se afastam (10 px; os de antes para a esquerda, os de depois para a direita), com o afastamento mais lento (480 ms). Os valores ficam nos tokens `--btn-*` e valem para os dois. Só `transform` (fluido, sem recalcular o layout). Nos botões, a regra é global em `Button.astro` e vale para qualquer irmão do botão. A antiga cortina de cores invertidas saiu a pedido do cliente (2026-12-30).
 - **Vídeo:** o original era HEVC com 48,6 MB, formato que vários navegadores não tocam. Agora há AV1 (~6 MB, 1600 px) com H.264 de fallback e uma versão 960 px para celular. O vídeo só baixa perto da tela e pausa fora dela. Tem botão de pausa (WCAG 2.2.2).
-- **Mapa 3D em CSS 3D, sem three.js:** são só planos dobrados. Transforms 3D do navegador resolvem sem dependência nova, com nitidez de vetor. Os 4 painéis são encadeados (cada um gira na emenda com o anterior), então uma variável (`--fold`) abre o mapa como sanfona. As cores da arte são variáveis CSS, com seis paletas (`palette`): `vivid` (em uso: claro, azuis fortes, avenidas vermelhas), `mid` (azul médio), `navy` (escuro), `brand` (azuis claros), `classic` (verde/terra/amarelo da referência do cliente) e `warm` (creme/laranja/vermelho).
-- **Curvas vivas em canvas:** a borda muda a cada quadro (ondulações lentas). Em SVG isso pediria filtros caros. Sem brilho nem partícula: ao abrir, os arcos surgem traçados; ao rolar para baixo, os arcos da seção seguinte surgem e os anteriores continuam; só rolar de volta para cima os recolhe. Na Hero ficam só as duas ondas ao lado do mapa, cortadas na divisa com a seção 2 (no alto, a setinha ao lado do logo abre a navegação). Como tudo é função do scroll, voltar desfaz o caminho. Para levar a linha a novas seções, acrescente uma cena em `living-line/scenes.ts`. Parada, a linha anima a ~30 quadros/s, para poupar bateria.
-- **Ponte do mapa:** cada seção isola o seu empilhamento, então o mapa não pode morar dentro do Hero e passar por cima da seção 2. Ele fica numa faixa de altura zero entre as duas (`sections/ponte-mapa`), e as duas reservam metade de `--map-h`.
-- **Mosaico do cliente em vetor:** os PNGs enviados (cinza e azul, mesma geometria; originais em `scripts/media/mosaic/`) foram vetorizados por `scripts/media/vectorize_mosaic.py` em `src/components/brand/mosaic-art.ts` (~18 KB, nítido em qualquer tela). A colocação reproduz a print de referência: a imagem foi encaixada nos pixels da print (99% de correspondência) e aparece girada −39,75°, sem esmaecer, cortada à esquerda. Cinza no Hero; o azul da seção 2 usa a mesma grade, alinhada na página (é a continuação do cinza). Os dois rolam sem fim na diagonal das colunas (~28 px/s): a arte se repete a cada 202,67 px na vertical, então uma faixa de 5 linhas é repetida e só um `transform` anda (GPU, sem redesenhar). Pausam juntos fora da tela e param com movimento reduzido (`mosaic-layout.ts`).
-- **Fonte:** Poppins local (pacote `@fontsource`), servida pela API de fontes do Astro, com fallback de métricas ajustadas (sem "pulo" de layout). Nada é carregado do Google.
+- **Mapa 3D em CSS 3D, sem three.js:** são só planos dobrados. Transforms 3D do navegador resolvem sem dependência nova, com nitidez de vetor. Os 4 painéis são encadeados (cada um gira na emenda com o anterior), então uma variável (`--fold`) abre o mapa como sanfona. As cores da arte são variáveis CSS, com sete paletas (`palette`): `sober` (em uso: branco, cinzas-azulados e marinho, avenidas finas, pin no azul do logo), `vivid` (claro, azuis fortes, avenidas vermelhas), `mid` (azul médio), `navy` (escuro), `brand` (azuis claros), `classic` (verde/terra/amarelo da referência do cliente) e `warm` (creme/laranja/vermelho).
+- **Sem curvas decorativas:** as curvas azuis em canvas ("linha viva") saíram a pedido do cliente em 2026-12-30. O código está no commit `75231bc` (`src/components/living-line/`), caso se queira voltar a elas.
+- **Mosaico fora da página (temporário):** em 2026-12-30 o cliente pediu para tirar o mosaico (o cinza do Hero e o marinho de "O que é"). Só os usos foram comentados em `Hero.astro` e `OQueE.astro`; componente, arte vetorizada, script e testes continuam no projeto.
+- **"O que é" e Vídeo fora da página (temporário):** em 2026-12-30 o cliente pediu só Hero + aprovados. Os usos foram comentados em `index.astro`, os ids em `BUILT_SECTIONS` (`config/sections.ts`) e o destino de `navWhatIs` voltou a `PENDING`; componentes, mídia e testes continuam no projeto. Nos testes no navegador, `WHAT_IS_ON_PAGE` e `VIDEO_ON_PAGE` desligam as checagens delas.
+- **Mapa 3D fora da página (temporário):** em 2026-12-30 o cliente pediu para tirar o mapa por enquanto, guardando tudo para reposicioná-lo. Ele só saiu do `index.astro` (linhas comentadas); componente, ponte, paletas e testes continuam no projeto. Nos testes no navegador, `MAP_ON_PAGE` (em `tests/e2e/page.spec.ts`) desliga as checagens do mapa.
+- **Ponte do mapa:** cada seção isola o seu empilhamento, então o mapa não pode morar dentro do Hero e passar por cima da seção seguinte. Ele fica numa faixa de altura zero entre as duas (`sections/ponte-mapa`), e as duas reservam metade de `--map-h`. Hoje a seção seguinte é a faixa de aprovados; "O que é uma mentoria?" vem depois dela. Enquanto o mapa está fora da página, a faixa de aprovados não reserva a metade dela: ao trazer o mapa de volta para ali, some `var(--map-h) / 2` ao padding do topo em `Aprovados.astro`.
+- **Mosaico do cliente em vetor:** os PNGs enviados (cinza e azul, mesma geometria; originais em `scripts/media/mosaic/`) foram vetorizados por `scripts/media/vectorize_mosaic.py` em `src/components/brand/mosaic-art.ts` (~18 KB, nítido em qualquer tela). A colocação reproduz a print de referência: a imagem foi encaixada nos pixels da print (99% de correspondência) e aparece girada −39,75°, sem esmaecer, cortada à esquerda. Cinza no Hero; na seção 2 (hoje com fundo marinho) vai a mesma geometria em tons de marinho derivados do azul (`MOSAIC_NAVY`; o azul do cliente continua disponível como `variant="blue"`). Ela usa a mesma grade, alinhada na página (é a continuação do cinza). Os dois rolam sem fim na diagonal das colunas (~28 px/s): a arte se repete a cada 202,67 px na vertical, então uma faixa de 5 linhas é repetida e só um `transform` anda (GPU, sem redesenhar). Pausam juntos fora da tela e param com movimento reduzido (`mosaic-layout.ts`).
+- **Layout de 2026-12-30 (nav, Hero, Aprovados):** medidas em px reais com `clamp`, nos tamanhos usuais de landing pages: container de 1280 px, barra de 80 px, links de 16 px, título do Hero de até 76 px, subtítulo de até 22 px, botões em pílula (54 px no Hero, 42 px na barra). As seções seguintes ainda usam a escala `--dpx` do Canva. A foto do Hero é montada por `--students-scale` e `--students-lift` (iguais às constantes de `hero.motion.ts`; um teste confere que a subida ao rolar nunca abre vão na base).
+- **Foco no hover (`lib/focus-blur.ts`):** com o mouse sobre um botão "Fazer a mentoria" (Hero e barra; marcados com `focusBlur` no `<Button>`), o resto da página desfoca de leve (1,5 px, 600 ms) e só o elemento fica nítido. Esses botões também crescem mais (8%, contra 5% dos outros) e afastam mais o que está em volta, nos dois eixos (16 px para os lados, 12 px para cima e para baixo; a barra fixa não se move). O afastamento usa a propriedade `translate`, que se soma aos `transform` existentes. Como `filter` num ancestral desfocaria o próprio elemento, o script desfoca os irmãos de cada nível do caminho até o `<body>`. Usa Web Animations (não `transition`) para não apagar as transições que esses elementos já têm, e volta do ponto em que estava se o mouse sair no meio. Só com mouse e sem movimento reduzido.
+- **Primeira tela do Hero: a borda corta a foto de propósito:** sem rolar, a borda de baixo da tela corta o painel na altura dos rostos da fileira da frente, para mostrar que há mais página (pedido do cliente). O tamanho da foto (`--hero-panel-w` em `tokens.css`) segue a altura da tela para o corte cair sempre no mesmo ponto: cabeças + 70% do painel (`--hero-fold-cut`), contando tudo acima da foto (`--hero-above-photo`). Limites: 1200 px, a largura da tela com espaço para os xis da esquerda, e nunca menos que 560 px. Em telas largas e baixas o limite é a largura e aparece mais do painel. No celular a foto segue a largura.
+- **Retângulo do Hero mais largo que a foto:** o retângulo azul é desenhado com `--hero-panel-wide` (a largura base mais 16% da altura dele de cada lado, sem passar das margens da página). Altura, foto dos estudantes e o corte da primeira tela continuam calculados pela base (`--hero-panel-w`). No celular não há extensão.
+- **Xis do Hero: fora da página por enquanto** (pedido do cliente, 2026-12-30). O código continua em `Hero.astro`: troque `SHOW_X` para `true` para voltar a 4ª versão, descrita a seguir.
+- **Xis do Hero (4ª versão):** preenchem todo o espaço livre dos dois lados do painel, em grade (a dos 3 xis do print: passo 11,9 × 11,4 em `--x-unit`), do topo à base do painel; nada em cima nem embaixo. Cada bloco (`.hero__xfill`) é cortado em colunas e linhas inteiras com `round()` do CSS, então a quantidade de colunas acompanha o espaço de cada tela, sem xis cortados nem rolagem lateral (no celular sobra 1 coluna). O HTML tem 12 colunas de sobra por lado. Cada xis tem um tom só: em degraus, do azul do logo, colado na foto, ao azul-claro do fim de "aprovação", para fora (`hero__xt-0` a `4`). As versões anteriores estão comentadas em `Hero.astro`.
+- **Giro dos xis:** de tempos em tempos um xis gira 45° rápido (~250 ms), fica como cruz ~1,2 s e gira mais 45°, voltando a ser xis. Um de cada vez, numa ordem fixa que alterna os lados, com intervalos desiguais, num ciclo de 36 s. Giram 14 xis escolhidos nas 3 colunas mais perto da foto (`SPIN_L`; o lado direito é o espelho de cima para baixo). Só CSS (`hero-x-spin` em `Hero.astro`); o giro fica num `<g>` em volta de cada `<use>`, senão o xis sai do lugar. Parado com movimento reduzido.
+- **Xis decorativos do Hero:** a arte do cliente (PNG em `scripts/media/x/`) foi vetorizada por `scripts/media/vectorize_x.py` em `src/components/brand/x-art.ts` (forma simetrizada, 96,7% de correspondência com o original). Dois grupos (4 no canto de cima/esquerda, 3 no de baixo/direita) presos aos cantos do painel, nas posições do print, em unidades da altura do painel (`--hero-x-unit`). Como os xis de baixo passam do painel, a corrente de aprovados fica mais longe (`--hero-x-below`).
+- **Bot fora da página por enquanto** (pedido do cliente, 2026-12-30): `SHOW_BOT` em `Hero.astro` (e `BOT_ON_PAGE` nos testes). Tudo continua no projeto; a galeria do dev (`/dev/bot`) segue funcionando.
+- **Bot no Hero (`sections/hero/hero-bot.ts`):** a cada carregamento ele nasce à esquerda do título, espera ~2,5 s, desce em curva por baixo do botão e passeia à direita a cada 3,5 a 6,5 s. Fica atrás do texto, do botão e da turma (`z-index` negativo dentro da seção) e não recebe clique. As medidas saem do layout real, então vale para qualquer tela. Pausa fora da tela; com movimento reduzido fica parado à direita. É só visual por enquanto. Exceção à regra 5: além de `transform`, o contorno do SVG é redesenhado a cada quadro (é o que faz o rastro ondular).
+- **Corrente de aprovados:** a lista original é a única que o leitor de tela lê. `marquee.ts` cria cópias decorativas (`aria-hidden` e `inert`) só o necessário para cobrir a tela, e a trilha anda a largura de uma lista em velocidade fixa (40 px/s), recomeçando sem emenda. Pausa com o mouse em cima, com foco de teclado (WCAG 2.2.2) e fora da tela. Com movimento reduzido ou sem JS, a faixa vira uma rolagem lateral comum. Para incluir mais gente, basta `config/approved.ts`.
+- **Cards de aprovados em duas versões (temporário):** o cliente vai escolher entre com moldura (`framed`) e sem moldura (`full`) vendo no site. No `npm run dev`, clicar no "O" do logo da barra alterna as duas (sem nada visível na página); ele não entra no build. O site publicado usa a constante `VARIANT` de `Aprovados.astro`. Feita a escolha, apague a outra versão e o `VariantSwitch.astro`.
+- **Fonte (em uso: Poppins):** a chave `BRAND_FONT` em `astro.config.ts` escolhe entre `poppins` (a fonte do início do projeto, de volta em 2026-12-30 para testar "MAPA" em maiúsculas) e `montserrat` (descrita a seguir, que continua instalada). O resto do site usa só a variável `--font-brand`.
+- **Fonte `montserrat`:** Montserrat Alternates (minúsculas) + Montserrat (maiúsculas, "w", "y" e "z"), locais (pacotes `@fontsource`, licença OFL), numa família só via `unicode-range`: a combinação gratuita mais próxima da Codec Pro do design (paga, sem arquivos no projeto; ver `astro.config.ts` para trocar quando houver licença web), servida pela API de fontes do Astro, com fallback de métricas ajustadas (sem "pulo" de layout). Nada é carregado do Google.
 
 ---
 
@@ -160,6 +183,7 @@ Para definir um destino, troque `PENDING` por `{ kind: 'external', href: 'https:
 Ver [`scripts/media/README.md`](scripts/media/README.md). Resumo:
 
 - **Foto:** `photo_pipeline.py` recorta os estudantes com BiRefNet (rembg) e preenche o cenário com LaMa. Tudo roda localmente. Gera `src/assets/hero/{students.png, scene.png, geometry.json}`. Depois, `remove_person.py` lê `students.png` e grava `students-hero.png` (o arquivo usado na página) sem o estudante de braço cortado do canto superior esquerdo, com a máscara em `scripts/media/masks/` (gerada localmente com SAM). Hoje o fundo do Hero é um painel de cor sólida; `scene.png` fica guardado caso se queira voltar ao cenário.
+- **Aprovados:** `approved_photos.py` recorta a pessoa das artes "APROVADO(A)" do Instagram e grava com fundo transparente em `src/assets/aprovados/`. O fundo é a cor `--color-photo`.
 - **Vídeo:** `npm run media:video -- "<vídeo original>"` (precisa de ffmpeg).
 - Os **originais** (foto, vídeo, prints do Canva) ficam **fora do git**. Só as versões otimizadas são versionadas.
 

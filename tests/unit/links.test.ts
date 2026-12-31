@@ -41,12 +41,13 @@ describe('destinos dos botões (config/links.ts)', () => {
     expect(pendingActions().sort()).toEqual(
       [
         'heroPrimary',
-        'heroSecondary',
         'navAbout',
-        'navContact',
         'navHowItWorks',
         'navJoin',
+        'navPlatform',
         'navResults',
+        'navStudentArea',
+        'navWhatIs',
       ].sort(),
     );
   });

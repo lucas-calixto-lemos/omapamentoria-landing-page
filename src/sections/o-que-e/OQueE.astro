@@ -1,6 +1,6 @@
 ---
 /**
- * Seção 2: "O que é uma mentoria?"
+ * Seção 3: "O que é uma mentoria?"
  * Fundo azul; título à esquerda; retângulo branco que sangra até a borda
  * direita com scroll horizontal (HorizontalScroller).
  *
@@ -8,7 +8,10 @@
  * Combinado: um pouco MENOR que o azul visível acima do retângulo
  * (107 px do design, abaixo da navegação) → 92 px.
  */
-import MapMosaic from '../../components/brand/MapMosaic.astro';
+// Mosaico fora da página por enquanto (2026-12-30, pedido do cliente). Nada
+// foi apagado: para voltar, descomente este import e o <MapMosaic /> abaixo
+// (componente e arte em components/brand/).
+// import MapMosaic from '../../components/brand/MapMosaic.astro';
 import HorizontalScroller from '../../components/HorizontalScroller.astro';
 import Section from '../../components/Section.astro';
 import { CONTENT } from '../../config/content';
@@ -18,7 +21,7 @@ const { whatIs } = CONTENT;
 ---
 
 <Section id={SECTION_IDS.oQueE} class="what-is">
-  <MapMosaic class="what-is__mosaic" variant="blue" />
+  {/* <MapMosaic class="what-is__mosaic" variant="navy" /> (fora por enquanto) */}
   <div class="what-is__inner">
     <hgroup class="what-is__heading">
       <h2 class="what-is__title">{whatIs.title}</h2>
@@ -38,12 +41,11 @@ const { whatIs } = CONTENT;
 <style>
   .what-is {
     z-index: var(--z-section);
-    background: var(--color-blue);
-    /* No topo: espaço para a metade de baixo do mapa 3D que atravessa a
-     * divisa (sections/ponte-mapa), com folga até o título. Nunca menos que
-     * a navegação fixa + os 107 px do design. */
-    padding: max(calc(var(--nav-height) + 107 * var(--dpx)), calc(var(--map-h) / 2 + 28 * var(--dpx))) 0
-      calc(92 * var(--dpx));
+    /* Marinho (era o azul do logo): visual mais institucional. */
+    background: var(--color-navy);
+    /* No topo: a navegação fixa + os 107 px do design. (O mapa 3D não passa
+     * mais por aqui: atravessa a divisa Hero / faixa de aprovados.) */
+    padding: calc(var(--nav-height) + 107 * var(--dpx)) 0 calc(92 * var(--dpx));
   }
 
   /* Mosaico azul no alto: continuação do mosaico do Hero, atrás do
@@ -72,23 +74,23 @@ const { whatIs } = CONTENT;
   .what-is__title {
     color: var(--color-white);
     font-size: var(--fs-section-title);
-    font-weight: var(--fw-bold);
+    font-weight: var(--fw-semibold);
     line-height: var(--lh-section-title);
     letter-spacing: -0.01em;
   }
 
   .what-is__subtitle {
     margin-top: calc(14 * var(--dpx));
-    color: var(--color-ink-soft);
+    color: var(--color-blue);
     font-size: var(--fs-section-subtitle);
-    font-weight: var(--fw-bold);
+    font-weight: var(--fw-semibold);
     line-height: var(--lh-section-subtitle);
     letter-spacing: -0.01em;
   }
 
   @media (max-width: 1023px) {
     .what-is {
-      padding: max(calc(var(--nav-height) + 48px), calc(var(--map-h) / 2 + 24px)) 0 56px;
+      padding: calc(var(--nav-height) + 48px) 0 56px;
     }
 
     .what-is__inner {

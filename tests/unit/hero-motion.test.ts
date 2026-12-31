@@ -5,16 +5,14 @@ import {
   heroOffsets,
   MOUSE_PANEL,
   MOUSE_PEOPLE,
-  PARALLAX_RATE,
   pointerTarget,
-  STUDENTS_DROP_RATIO,
+  studentsFootroom,
 } from '../../src/sections/hero/hero.motion';
 
 describe('profundidade do Hero', () => {
   it('a subida máxima dos estudantes é menor que a sobra abaixo da moldura (sem vão na base)', () => {
-    const { frame, students } = geometry;
-    const footroomRatio = (students.height - students.offsetTop - frame.height) / frame.height;
-    expect(DEPTH_MAX_RATIO + STUDENTS_DROP_RATIO).toBeLessThan(footroomRatio);
+    const footroom = studentsFootroom(geometry.students.height / geometry.frame.height);
+    expect(DEPTH_MAX_RATIO).toBeLessThan(footroom);
   });
 
   it('estudantes sobem ao descer e voltam ao subir', () => {
@@ -27,19 +25,13 @@ describe('profundidade do Hero', () => {
   it('subida nunca passa do limite, mesmo rolando muito', () => {
     expect(heroOffsets(5000, 800, 270).depth).toBeGreaterThanOrEqual(-DEPTH_MAX_RATIO * 270 - 1e-9);
   });
-
-  it('parallax do palco é sutil e proporcional', () => {
-    expect(heroOffsets(400, 800, 270).stage).toBeCloseTo(400 * PARALLAX_RATE);
-    expect(PARALLAX_RATE).toBeLessThan(0.5);
-  });
 });
 
 describe('parallax de mouse do Hero', () => {
   it('somado à profundidade máxima, ainda não abre vão na base dos estudantes', () => {
-    const { frame, students } = geometry;
-    const footroomRatio = (students.height - students.offsetTop - frame.height) / frame.height;
+    const footroom = studentsFootroom(geometry.students.height / geometry.frame.height);
     // MOUSE_PEOPLE está em px do design numa moldura de 380 px do design.
-    expect(DEPTH_MAX_RATIO + STUDENTS_DROP_RATIO + MOUSE_PEOPLE.y / 380).toBeLessThan(footroomRatio);
+    expect(DEPTH_MAX_RATIO + MOUSE_PEOPLE.y / 380).toBeLessThan(footroom);
   });
 
   it('ponteiro no centro não desloca; nas bordas fica em ±1', () => {

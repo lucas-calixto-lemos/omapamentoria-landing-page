@@ -4,7 +4,8 @@
  *
  * A arte é a do cliente (scripts/media/mosaic/*.png), vetorizada por
  * scripts/media/vectorize_mosaic.py em mosaic-art.ts: uma geometria, duas
- * paletas (cinza no Hero, azul na seção 2).
+ * paletas do cliente (cinza e azul) + uma marinho derivada (mosaic-layout.ts).
+ * Em uso: cinza no Hero, marinho na seção 2.
  *
  * Colocação (mosaic-layout.ts): a da referência v2 do cliente, encaixada nos
  * pixels da print. A imagem aparece girada −39,75° e cortada à esquerda por
@@ -16,16 +17,17 @@
  * 5 linhas (BAND) repetida, então a emenda não aparece. Quem anda é só um
  * `transform` (a GPU desloca a imagem já desenhada; nada é redesenhado).
  */
-import { BAND, BAND_TOP, COPIES, CROP_X } from './mosaic-layout';
+import { BAND, BAND_TOP, COPIES, CROP_X, MOSAIC_NAVY } from './mosaic-layout';
 import { MOSAIC_BLUE, MOSAIC_GRAY, MOSAIC_PATHS, MOSAIC_W } from './mosaic-art';
 
 interface Props {
   class?: string;
-  variant: 'gray' | 'blue';
+  variant: 'gray' | 'blue' | 'navy';
 }
 
 const { class: className, variant } = Astro.props;
-const [background, ...shades] = variant === 'gray' ? MOSAIC_GRAY : MOSAIC_BLUE;
+const PALETTES = { gray: MOSAIC_GRAY, blue: MOSAIC_BLUE, navy: MOSAIC_NAVY };
+const [background, ...shades] = PALETTES[variant];
 const id = `mosaic-band-${variant}`;
 const width = MOSAIC_W - CROP_X;
 const height = BAND * COPIES;
