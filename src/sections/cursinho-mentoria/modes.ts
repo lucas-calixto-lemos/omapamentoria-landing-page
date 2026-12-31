@@ -16,11 +16,9 @@
  *   (mostra a cena final), sem a animação da pílula.
  */
 import { prefersReducedMotion } from '../../lib/motion';
+import { createPill } from './pill';
 
 export const LOOP_FADE_S = 0.6;
-/** Pílula: duração e curva (rápida no começo, assentamento macio). */
-const THUMB_MS = 560;
-const THUMB_EASE = 'cubic-bezier(0.32, 0.72, 0, 1)';
 
 export function initModes(root: HTMLElement): void {
   const tabs = [...root.querySelectorAll<HTMLButtonElement>('[role="tab"]')];
@@ -51,38 +49,8 @@ export function initModes(root: HTMLElement): void {
   let playing = false;
   let frame = 0;
 
-  // ---------- Pílula
-  const thumbRect = (tab: HTMLElement): { left: number; width: number } => ({
-    left: tab.offsetLeft,
-    width: tab.offsetWidth,
-  });
-  const placeThumb = (tab: HTMLElement): void => {
-    const r = thumbRect(tab);
-    thumb.style.left = `${r.left}px`;
-    thumb.style.width = `${r.width}px`;
-  };
-  const moveThumb = (from: HTMLElement, to: HTMLElement): void => {
-    const start = { left: thumb.offsetLeft, width: thumb.offsetWidth };
-    const end = thumbRect(to);
-    placeThumb(to);
-    if (reduced || from === to) return;
-    // No meio: cobre um pouco mais que o caminho (estica) e achata 6%.
-    const minLeft = Math.min(start.left, end.left);
-    const maxRight = Math.max(start.left + start.width, end.left + end.width);
-    const span = maxRight - minLeft;
-    const stretch = Math.max(start.width, end.width) + (span - Math.max(start.width, end.width)) * 0.55;
-    // A pílula esticada já pende para o destino (60% do caminho).
-    const midLeft = minLeft + (span - stretch) * (end.left > start.left ? 0.6 : 0.4);
-    thumb.getAnimations().forEach((a) => a.cancel());
-    thumb.animate(
-      [
-        { left: `${start.left}px`, width: `${start.width}px`, transform: 'scaleY(1)' },
-        { left: `${midLeft}px`, width: `${stretch}px`, transform: 'scaleY(0.94)', offset: 0.45 },
-        { left: `${end.left}px`, width: `${end.width}px`, transform: 'scaleY(1)' },
-      ],
-      { duration: THUMB_MS, easing: THUMB_EASE },
-    );
-  };
+  // ---------- Pílula (pill.ts)
+  const pill = createPill(thumb);
 
   // ---------- Vídeo do painel aberto
   const sync = (): void => {
@@ -149,7 +117,7 @@ export function initModes(root: HTMLElement): void {
       panels.get(t)?.toggleAttribute('data-open', on);
     }
     root.dataset['mode'] = tab.dataset['mode'] ?? '';
-    moveThumb(prev, tab);
+    pill.move(tab, reduced);
     if (focus) tab.focus();
     // O vídeo novo começa do 1º quadro, junto com a abertura do painel.
     const v = videoOf(tab);
@@ -215,8 +183,8 @@ export function initModes(root: HTMLElement): void {
   });
 
   // A pílula acompanha o tamanho dos rótulos (fonte carregando, zoom).
-  new ResizeObserver(() => placeThumb(active)).observe(tablist);
-  placeThumb(active);
+  new ResizeObserver(() => pill.place(active)).observe(tablist);
+  pill.place(active);
   root.setAttribute('data-ready', '');
   sync();
 }

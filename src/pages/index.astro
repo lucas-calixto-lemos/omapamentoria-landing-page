@@ -7,11 +7,13 @@
 import Nav from '../components/Nav.astro';
 import Base from '../layouts/Base.astro';
 import Aprovados from '../sections/aprovados/Aprovados.astro';
-// "O que é" (2026-12-31): toggle Mentoria | Cursinho, fundo azul. Guardadas,
-// fora da página: a 1ª versão "Cursinho ≠ Mentoria" em duas colunas
-// (CursinhoMentoria.astro) e a antiga OQueE.astro (abaixo).
+// "O que é" (2026-12-31), 3ª versão: toggle Mentoria | Cursinho com troca de
+// vídeo grande ↔ miniatura. Guardadas, fora da página: a 2ª (fundo azul,
+// MentoriaModes.astro), a 1ª (duas colunas, CursinhoMentoria.astro) e a
+// antiga OQueE.astro (abaixo).
 // import CursinhoMentoria from '../sections/cursinho-mentoria/CursinhoMentoria.astro';
-import MentoriaModes from '../sections/cursinho-mentoria/MentoriaModes.astro';
+// import MentoriaModes from '../sections/cursinho-mentoria/MentoriaModes.astro';
+import MentoriaSwap from '../sections/cursinho-mentoria/MentoriaSwap.astro';
 import Hero from '../sections/hero/Hero.astro';
 // Mapa 3D fora da página por enquanto (2026-12-30): vai ser reposicionado.
 // Nada foi apagado: para voltar, descomente esta linha e o <MapBridge />
@@ -31,7 +33,7 @@ import Hero from '../sections/hero/Hero.astro';
     <Hero />
     {/* <MapBridge /> (fora por enquanto, ver o import acima) */}
     <Aprovados />
-    <MentoriaModes />
+    <MentoriaSwap />
     {/* <OQueE /> e <VideoSection /> (fora por enquanto, ver os imports acima) */}
   </main>
 </Base>
