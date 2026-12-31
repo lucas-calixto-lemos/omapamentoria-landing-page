@@ -1,0 +1,558 @@
+---
+/**
+ * Seção "O que é", 4ª versão (2026-12-31, print do cliente): mais larga que a
+ * grade do site e com a animação bem maior.
+ *
+ * À esquerda: "Mentoria ≠ / Cursinho", o texto curto do modo aberto e, só em
+ * Mentoria, "Conhecer mentores" com as fotinhas (placeholders por enquanto;
+ * config/mentors.ts). À direita: a animação, grande, que passa por baixo do
+ * toggle (centralizado embaixo) e, um pouco, por baixo do texto. Loop direto,
+ * sem fade e sem borda esfumada (pedidos anteriores).
+ *
+ * Troca de modo (swap.ts, sem a miniatura da 3ª versão, que o print não
+ * tem): o vídeo de fora some com um leve recuo e o novo aparece crescendo
+ * de leve, já tocando do 1º quadro; os textos trocam com um fade curto; a
+ * pílula do toggle estica e assenta (pill.ts).
+ *
+ * Guardadas, fora da página: 3ª (miniatura, MentoriaSwap.astro), 2ª (fundo
+ * azul, MentoriaModes.astro) e 1ª (duas colunas, CursinhoMentoria.astro).
+ */
+import type { ImageMetadata } from 'astro';
+import { getImage } from 'astro:assets';
+import Section from '../../components/Section.astro';
+import cursinhoEnd from '../../assets/cursinho-mentoria/cursinho-end.png';
+import cursinhoSmAv1 from '../../assets/cursinho-mentoria/cursinho-sm.av1.mp4?url';
+import cursinhoSmH264 from '../../assets/cursinho-mentoria/cursinho-sm.h264.mp4?url';
+import cursinhoAv1 from '../../assets/cursinho-mentoria/cursinho.av1.mp4?url';
+import cursinhoH264 from '../../assets/cursinho-mentoria/cursinho.h264.mp4?url';
+import mentoriaEnd from '../../assets/cursinho-mentoria/mentoria-end.png';
+import mentoriaSmAv1 from '../../assets/cursinho-mentoria/mentoria-sm.av1.mp4?url';
+import mentoriaSmH264 from '../../assets/cursinho-mentoria/mentoria-sm.h264.mp4?url';
+import mentoriaAv1 from '../../assets/cursinho-mentoria/mentoria.av1.mp4?url';
+import mentoriaH264 from '../../assets/cursinho-mentoria/mentoria.h264.mp4?url';
+import { CONTENT } from '../../config/content';
+import { MENTOR_AVATARS, MENTORS_MORE } from '../../config/mentors';
+import { SECTION_IDS } from '../../config/sections';
+import { resolveAction } from '../../lib/destination';
+
+const { compare } = CONTENT;
+const SMALL = '(max-width: 767px)';
+const still = (src: ImageMetadata) => getImage({ src, width: 1120, format: 'webp', quality: 80 });
+
+const media = {
+  mentoria: {
+    av1: mentoriaAv1,
+    h264: mentoriaH264,
+    smAv1: mentoriaSmAv1,
+    smH264: mentoriaSmH264,
+    poster: await still(mentoriaEnd),
+  },
+  cursinho: {
+    av1: cursinhoAv1,
+    h264: cursinhoH264,
+    smAv1: cursinhoSmAv1,
+    smH264: cursinhoSmH264,
+    poster: await still(cursinhoEnd),
+  },
+};
+
+const ORDER = ['mentoria', 'cursinho'] as const;
+const modes = ORDER.map((key) => {
+  const col = compare.columns.find((c) => c.key === key);
+  if (!col) throw new Error(`Texto do modo "${key}" não encontrado em config/content.ts`);
+  return { key, name: col.name, videoLabel: col.videoLabel, text: compare.short[key], m: media[key] };
+});
+const INITIAL = 'mentoria';
+
+// Fotinhas: 2× o tamanho na tela (44 px), para telas de alta densidade.
+const avatarFiles = import.meta.glob<{ default: ImageMetadata }>('../../assets/mentores/*.png', {
+  eager: true,
+});
+const avatars = await Promise.all(
+  MENTOR_AVATARS.map(async (name) => {
+    const file = avatarFiles[`../../assets/mentores/${name}.png`];
+    if (!file) throw new Error(`Foto não encontrada: src/assets/mentores/${name}.png`);
+    return getImage({ src: file.default, width: 96, height: 96, fit: 'cover', format: 'webp', quality: 80 });
+  }),
+);
+const mentorsLink = resolveAction(compare.mentors.action);
+const MentorsTag = mentorsLink.tag;
+---
+
+<Section id={SECTION_IDS.oQueE} class="split">
+  <div class="split__inner" data-swap data-mode={INITIAL}>
+    <div class="split__copy">
+      <h2 class="split__title">
+        <span class="visually-hidden">{compare.titleSplit.label}</span>
+        <span aria-hidden="true">
+          <span class="split__line">
+            <span class="split__accent">{compare.titleSplit.first}</span>
+            <span class="split__sign">{compare.titleSplit.sign}</span>
+          </span>
+          <span class="split__line">{compare.titleSplit.second}</span>
+        </span>
+      </h2>
+
+      <div class="split__texts">
+        {modes.map((mode) => (
+          <div
+            class="split__text-box"
+            id={`texto-${mode.key}`}
+            role="tabpanel"
+            aria-labelledby={`modo-${mode.key}`}
+            data-open={mode.key === INITIAL ? '' : undefined}
+            inert={mode.key !== INITIAL}
+          >
+            <p class="split__text" data-tidy>
+              {mode.text.map((part) => (part.accent ? <strong>{part.text}</strong> : part.text))}
+            </p>
+            {mode.key === 'mentoria' && (
+              <div class="split__mentors">
+                <MentorsTag
+                  {...mentorsLink.attrs}
+                  class="split__mentors-link"
+                  data-action={compare.mentors.action}
+                >
+                  {compare.mentors.label}
+                </MentorsTag>
+                <ul class="split__avatars" aria-label={compare.mentors.groupLabel}>
+                  {avatars.map((img) => (
+                    <li class="split__avatar">
+                      <img src={img.src} width={44} height={44} alt="" loading="lazy" decoding="async" />
+                    </li>
+                  ))}
+                  <li class="split__avatar split__avatar--more">+{MENTORS_MORE}</li>
+                </ul>
+              </div>
+            )}
+          </div>
+        ))}
+      </div>
+    </div>
+
+    <div class="split__stage">
+      {modes.map((mode) => (
+        <div class="split__media" data-swap-media data-key={mode.key}>
+          <video
+            class="split__video"
+            data-swap-video={mode.key}
+            muted
+            loop
+            playsinline
+            preload="none"
+            poster={mode.m.poster.src}
+            width="1120"
+            height="700"
+            disablepictureinpicture
+            aria-label={mode.videoLabel}
+          >
+            <source src={mode.m.smAv1} type='video/mp4; codecs="av01.0.04M.08"' media={SMALL} />
+            <source src={mode.m.smH264} type="video/mp4" media={SMALL} />
+            <source src={mode.m.av1} type='video/mp4; codecs="av01.0.05M.08"' />
+            <source src={mode.m.h264} type="video/mp4" />
+          </video>
+        </div>
+      ))}
+    </div>
+
+    <div class="split__controls">
+      <div class="split__switch" role="tablist" aria-label={compare.modesLabel}>
+        <span class="split__thumb" data-modes-thumb aria-hidden="true"></span>
+        {modes.map((mode) => (
+          <button
+            class="split__tab"
+            type="button"
+            role="tab"
+            id={`modo-${mode.key}`}
+            aria-controls={`texto-${mode.key}`}
+            aria-selected={mode.key === INITIAL ? 'true' : 'false'}
+            tabindex={mode.key === INITIAL ? 0 : -1}
+            data-mode={mode.key}
+          >
+            <span class="split__label">{mode.name}</span>
+          </button>
+        ))}
+      </div>
+      <button
+        class="split__pause"
+        type="button"
+        data-loop-toggle
+        data-state="paused"
+        data-label-play={compare.play}
+        data-label-pause={compare.pause}
+        aria-label={compare.play}
+      >
+        <svg class="split__icon split__icon--pause" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+          <path d="M8 5v14M16 5v14"></path>
+        </svg>
+        <svg class="split__icon split__icon--play" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+          <path d="M8 5.5v13l10-6.5z"></path>
+        </svg>
+      </button>
+    </div>
+  </div>
+</Section>
+
+<script>
+  import { initTidyRag } from '../../lib/tidy-rag';
+  import { initSwap } from './swap';
+
+  const root = document.querySelector<HTMLElement>('[data-swap]');
+  if (root) {
+    initSwap(root);
+    initTidyRag(root.querySelectorAll<HTMLElement>('[data-tidy]'));
+  }
+</script>
+
+<style>
+  .split {
+    z-index: var(--z-section);
+    padding: clamp(48px, 6vw, 96px) 0 clamp(40px, 5vw, 80px);
+    background: var(--color-white);
+  }
+
+  /* Mais larga que a grade (pedido do cliente): quase a tela toda, até
+   * 1480 px. */
+  .split__inner {
+    --ease-soft: cubic-bezier(0.32, 0.72, 0, 1);
+    --controls-h: 56px;
+
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 0.36fr) minmax(0, 0.64fr);
+    align-items: center;
+    width: min(1480px, 100% - 2 * clamp(20px, 4.5vw, 72px));
+    margin-inline: auto;
+  }
+
+  /* ---------- Texto (acima da animação) */
+  .split__copy {
+    position: relative;
+    z-index: 2;
+    grid-area: 1 / 1;
+    align-self: start;
+    /* Folga para o toggle, que fica embaixo, por cima da animação. */
+    padding-bottom: calc(var(--controls-h) + 24px);
+  }
+
+  .split__title {
+    color: var(--color-navy);
+    font-size: clamp(40px, 4.6vw, 72px);
+    font-weight: var(--fw-semibold);
+    line-height: 1.05;
+    letter-spacing: -0.025em;
+  }
+
+  .split__line {
+    display: block;
+  }
+
+  .split__accent {
+    color: var(--color-blue);
+  }
+
+  @supports (background-clip: text) or (-webkit-background-clip: text) {
+    .split__accent {
+      background: linear-gradient(90deg, var(--color-blue) 10%, var(--color-blue-light) 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+  }
+
+  .split__sign {
+    margin-left: 0.18em;
+    font-weight: var(--fw-medium);
+  }
+
+  /* Os dois textos ocupam a mesma célula: a altura não muda na troca. */
+  .split__texts {
+    display: grid;
+    max-width: 30em;
+    margin-top: clamp(32px, 5vw, 76px);
+  }
+
+  .split__text-box {
+    grid-area: 1 / 1;
+    min-width: 0;
+    opacity: 0;
+    transform: translateY(8px);
+    transition:
+      opacity 240ms ease-out,
+      transform 240ms ease-out;
+  }
+
+  .split__text-box[data-open] {
+    opacity: 1;
+    transform: none;
+    transition:
+      opacity 520ms var(--ease-soft) 200ms,
+      transform 620ms var(--ease-soft) 200ms;
+  }
+
+  .split__text {
+    max-width: 100%;
+    color: var(--color-ink-soft);
+    font-size: clamp(15px, 1.15vw, 18px);
+    font-weight: var(--fw-text);
+    line-height: 1.45;
+    text-wrap: pretty;
+  }
+
+  .split__text strong {
+    color: var(--color-blue);
+    font-weight: var(--fw-bold);
+  }
+
+  /* ---------- Conhecer mentores */
+  .split__mentors {
+    margin-top: clamp(28px, 3.6vw, 52px);
+  }
+
+  .split__mentors-link {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--color-text-muted);
+    font: inherit;
+    font-size: clamp(15px, 1.1vw, 17px);
+    font-weight: var(--fw-text);
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 3px;
+    cursor: pointer;
+    transition: color 200ms;
+  }
+
+  .split__mentors-link:hover,
+  .split__mentors-link:focus-visible {
+    color: var(--color-blue);
+  }
+
+  .split__avatars {
+    display: flex;
+    margin: 14px 0 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  /* Fotos redondas sobrepostas, com um anel branco separando uma da outra. */
+  .split__avatar {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    overflow: hidden;
+    border: 2px solid var(--color-white);
+    border-radius: 50%;
+    background: var(--color-photo);
+  }
+
+  .split__avatar + .split__avatar {
+    margin-left: -10px;
+  }
+
+  .split__avatar img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .split__avatar--more {
+    background: #e5e7eb;
+    color: var(--color-text-muted);
+    font-size: 13px;
+    font-weight: var(--fw-semibold);
+  }
+
+  /* ---------- Animação: grande, à direita, um pouco por baixo do texto */
+  .split__stage {
+    position: relative;
+    z-index: 1;
+    grid-area: 1 / 2;
+    margin-left: -6%;
+    aspect-ratio: 1120 / 700;
+  }
+
+  .split__media {
+    position: absolute;
+    inset: 0;
+    /* Multiply na caixa (não no vídeo): o branco do vídeo some no branco da
+     * página, e os dois vídeos se misturam enquanto um some e o outro entra. */
+    mix-blend-mode: multiply;
+    opacity: 0;
+    transform: scale(0.97);
+    transition:
+      opacity 360ms ease-out,
+      transform 360ms ease-out;
+    pointer-events: none;
+  }
+
+  .split__inner[data-mode='mentoria'] .split__media[data-key='mentoria'],
+  .split__inner[data-mode='cursinho'] .split__media[data-key='cursinho'] {
+    opacity: 1;
+    transform: none;
+    transition:
+      opacity 700ms var(--ease-soft) 140ms,
+      transform 900ms var(--ease-soft) 140ms;
+  }
+
+  .split__video {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+
+  /* ---------- Toggle (por cima da animação) + pausa */
+  .split__controls {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 3;
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    gap: 12px;
+    align-items: center;
+    height: var(--controls-h);
+    pointer-events: none;
+  }
+
+  .split__controls > * {
+    pointer-events: auto;
+  }
+
+  .split__switch {
+    position: relative;
+    display: inline-flex;
+    grid-column: 2;
+    padding: 3px;
+    border-radius: var(--button-radius);
+    background: #e4e6ea;
+  }
+
+  .split__thumb {
+    position: absolute;
+    top: 3px;
+    bottom: 3px;
+    left: 3px;
+    border: 1.5px solid var(--color-blue);
+    border-radius: var(--button-radius);
+    background: var(--color-white);
+    box-shadow: 0 2px 8px rgb(0 60 140 / 0.12);
+    opacity: 0;
+    will-change: left, width, transform;
+  }
+
+  [data-ready] .split__thumb {
+    opacity: 1;
+  }
+
+  .split__tab {
+    position: relative;
+    z-index: 1;
+    padding: 9px 22px;
+    border: 0;
+    border-radius: var(--button-radius);
+    background: transparent;
+    color: #4b5160;
+    font-size: clamp(15px, 1.2vw, 19px);
+    font-weight: var(--fw-semibold);
+    line-height: 1.2;
+    cursor: pointer;
+    transition: color 380ms var(--ease-soft);
+  }
+
+  .split__inner:not([data-ready]) .split__tab[aria-selected='true'] {
+    box-shadow: inset 0 0 0 1.5px var(--color-blue);
+    background: var(--color-white);
+  }
+
+  .split__tab[aria-selected='true'] {
+    color: var(--color-blue);
+    cursor: default;
+  }
+
+  .split__label {
+    display: inline-block;
+    transform: scale(0.88);
+    transition: transform 520ms var(--ease-soft);
+  }
+
+  .split__tab[aria-selected='true'] .split__label {
+    transform: scale(1);
+  }
+
+  .split__pause {
+    display: grid;
+    place-items: center;
+    justify-self: start;
+    width: 36px;
+    height: 36px;
+    padding: 0;
+    border: 1px solid var(--color-grid-line);
+    border-radius: 50%;
+    background: var(--color-white);
+    color: var(--color-text-hint);
+    cursor: pointer;
+    transition:
+      color 200ms,
+      border-color 200ms;
+  }
+
+  .split__pause:hover,
+  .split__pause:focus-visible {
+    border-color: var(--color-blue-soft);
+    color: var(--color-blue);
+  }
+
+  .split__icon {
+    grid-area: 1 / 1;
+    width: 14px;
+    height: 14px;
+    stroke: currentColor;
+    stroke-width: 2.6;
+    stroke-linecap: round;
+    fill: none;
+  }
+
+  .split__icon--play {
+    fill: currentColor;
+    stroke-width: 1;
+  }
+
+  .split__pause[data-state='playing'] .split__icon--play,
+  .split__pause[data-state='paused'] .split__icon--pause {
+    visibility: hidden;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .split__media,
+    .split__text-box,
+    .split__label {
+      transition: none;
+    }
+  }
+
+  /* Celular: texto, animação e toggle um embaixo do outro. */
+  @media (max-width: 767px) {
+    .split__inner {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .split__copy {
+      padding-bottom: 0;
+    }
+
+    .split__stage {
+      grid-area: 2 / 1;
+      margin: 24px 0 0;
+    }
+
+    .split__controls {
+      position: static;
+      grid-area: 3 / 1;
+      margin-top: -12px;
+    }
+  }
+</style>

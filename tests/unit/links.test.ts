@@ -43,6 +43,7 @@ describe('destinos dos botões (config/links.ts)', () => {
         'heroPrimary',
         'navAbout',
         'navFaq',
+        'meetMentors',
         'navHowItWorks',
         'navJoin',
         'navPlatform',

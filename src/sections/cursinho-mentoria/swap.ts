@@ -34,6 +34,10 @@ export function initSwap(root: HTMLElement): void {
   const textOf = (tab: HTMLButtonElement): HTMLElement | null =>
     document.getElementById(tab.getAttribute('aria-controls') ?? '');
 
+  // Com miniatura (3ª versão), o vídeo de fora fica parado na cena final e o
+  // novo só começa depois de crescer. Sem ela (4ª), o de fora só pausa
+  // enquanto some e o novo começa já, aparecendo do 1º quadro.
+  const mini = root.hasAttribute('data-swap-mini');
   root.style.setProperty('--swap-ms', `${SWAP_MS}ms`);
   const pill = createPill(thumb);
 
@@ -79,7 +83,7 @@ export function initSwap(root: HTMLElement): void {
     const prev = active;
     active = tab;
     window.clearTimeout(growTimer);
-    growing = !reduced;
+    growing = mini && !reduced;
     for (const t of tabs) {
       const on = t === tab;
       t.setAttribute('aria-selected', String(on));
@@ -93,7 +97,8 @@ export function initSwap(root: HTMLElement): void {
     if (focus) tab.focus();
 
     const old = videoOf(prev);
-    if (old) showEnd(old);
+    if (old && mini) showEnd(old);
+    else old?.pause();
     // O vídeo novo cresce mostrando a cena final dele e, já no tamanho
     // grande, começa do 1º quadro.
     const v = videoOf(tab);
@@ -105,7 +110,7 @@ export function initSwap(root: HTMLElement): void {
         if (visible && !userPaused) play();
         else sync();
       },
-      reduced ? 0 : SWAP_MS,
+      mini && !reduced ? SWAP_MS : 0,
     );
   };
 
@@ -143,7 +148,7 @@ export function initSwap(root: HTMLElement): void {
         const v = videoOf(t);
         if (!v) continue;
         v.preload = 'auto';
-        if (t !== active) showEnd(v);
+        if (t !== active && mini) showEnd(v);
       }
       obs.disconnect();
     },

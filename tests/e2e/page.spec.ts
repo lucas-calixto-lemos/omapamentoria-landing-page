@@ -604,15 +604,15 @@ test.describe('celular', () => {
   });
 });
 
-test.describe('O que é: Mentoria | Cursinho (vídeo grande ↔ miniatura)', () => {
+test.describe('O que é: Mentoria | Cursinho', () => {
   const state = (page: Page) =>
     page.evaluate(() => {
       const vid = (k: string) => document.querySelector<HTMLVideoElement>(`[data-swap-video="${k}"]`)!;
-      const w = (k: string) =>
-        document.querySelector(`[data-swap-media][data-key="${k}"]`)!.getBoundingClientRect().width;
+      const shown = (k: string) =>
+        Number(getComputedStyle(document.querySelector(`[data-swap-media][data-key="${k}"]`)!).opacity);
       return {
         mode: document.querySelector<HTMLElement>('[data-swap]')!.dataset['mode'],
-        width: { mentoria: w('mentoria'), cursinho: w('cursinho') },
+        shown: { mentoria: shown('mentoria'), cursinho: shown('cursinho') },
         playing: { mentoria: !vid('mentoria').paused, cursinho: !vid('cursinho').paused },
         t: { mentoria: vid('mentoria').currentTime, cursinho: vid('cursinho').currentTime },
         loop: vid('mentoria').loop && vid('cursinho').loop,
@@ -624,7 +624,7 @@ test.describe('O que é: Mentoria | Cursinho (vídeo grande ↔ miniatura)', () 
       };
     });
 
-  test('abre em Mentoria (grande, tocando em loop direto); Cursinho troca de lugar e toca do início', async ({
+  test('abre em Mentoria tocando em loop direto; Cursinho entra no lugar e toca do início', async ({
     page,
   }) => {
     const errors = trackErrors(page);
@@ -636,49 +636,59 @@ test.describe('O que é: Mentoria | Cursinho (vídeo grande ↔ miniatura)', () 
     expect(a.mode).toBe('mentoria');
     expect(a.loop).toBe(true); // recomeça direto, sem fade
     expect(a.mask).toBe('none'); // sem borda esfumada
-    expect(a.width.cursinho).toBeLessThan(a.width.mentoria * 0.3); // miniatura
+    expect(a.shown).toEqual({ mentoria: 1, cursinho: 0 });
     expect(a.playing.cursinho).toBe(false);
     expect(a.inert).toEqual({ mentoria: false, cursinho: true });
 
     await page.click('#modo-cursinho');
     await expect(page.locator('#modo-cursinho')).toHaveAttribute('aria-selected', 'true');
-    await page.waitForTimeout(1300); // troca (820 ms) + início do vídeo
+    await page.waitForTimeout(1200);
     const b = await state(page);
     expect(b.mode).toBe('cursinho');
-    expect(b.width.mentoria).toBeLessThan(b.width.cursinho * 0.3);
+    expect(b.shown).toEqual({ mentoria: 0, cursinho: 1 });
     expect(b.playing).toEqual({ mentoria: false, cursinho: true });
     expect(b.t.cursinho).toBeLessThan(2); // do início
     expect(b.inert).toEqual({ mentoria: true, cursinho: false });
+    // "Conhecer mentores" só aparece em Mentoria (vai junto com o texto).
+    await expect(page.locator('#texto-cursinho .split__mentors')).toHaveCount(0);
 
-    // Teclado: seta para a esquerda volta para Mentoria e leva o foco.
     await page.locator('#modo-cursinho').press('ArrowLeft');
     await expect(page.locator('#modo-mentoria')).toBeFocused();
     await expect.poll(async () => (await state(page)).mode).toBe('mentoria');
     expect(errors).toEqual([]);
   });
 
-  test('clicar na miniatura também troca; pausa e retoma; texto "quadradinho" cabe na caixa', async ({
+  test('a animação passa por baixo do toggle; mentores com fotos e "+3"; pausa e retoma', async ({
     page,
   }) => {
     await page.goto('/');
     const toggle = page.locator('[data-loop-toggle]');
     await toggle.scrollIntoViewIfNeeded();
+    const [tabs, stage] = await Promise.all([
+      page.locator('[role="tablist"]').boundingBox(),
+      page.locator('.split__stage').boundingBox(),
+    ]);
+    expect(tabs!.y).toBeLessThan(stage!.y + stage!.height); // sobreposto à animação…
+    const onTop = await page.evaluate(() => {
+      const r = document.querySelector('[role="tablist"]')!.getBoundingClientRect();
+      return (
+        document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)?.closest('[role="tablist"]') !==
+        null
+      );
+    });
+    expect(onTop).toBe(true); // …e por cima dela
+
+    const avatars = page.locator('#texto-mentoria .split__avatar');
+    await expect(avatars).toHaveCount(4);
+    await expect(avatars.last()).toHaveText('+3');
+    await expect(page.locator('[data-action="meetMentors"]')).toHaveText('Conhecer mentores');
+
     await expect(toggle).toHaveAttribute('data-state', 'playing');
     await toggle.click();
     await expect(toggle).toHaveAttribute('data-state', 'paused');
     expect((await state(page)).playing.mentoria).toBe(false);
     await toggle.click();
     await expect.poll(async () => (await state(page)).playing.mentoria).toBe(true);
-
-    const fit = await page.evaluate(() =>
-      [...document.querySelectorAll<HTMLElement>('[data-tidy]')].map(
-        (p) => p.style.width !== '' && p.offsetWidth <= p.parentElement!.clientWidth,
-      ),
-    );
-    expect(fit).toEqual([true, true]);
-
-    await page.locator('[data-swap-media][data-key="cursinho"]').click();
-    await expect.poll(async () => (await state(page)).mode).toBe('cursinho');
     await expect(page.locator('a[href$="#o-que-e"]', { hasText: 'O que é' }).first()).toBeAttached();
   });
 

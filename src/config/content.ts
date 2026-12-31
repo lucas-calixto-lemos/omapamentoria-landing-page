@@ -76,6 +76,33 @@ export const CONTENT = {
     // O "≠" é lido como "diferente de" pelo leitor de tela.
     titleLabel: 'Cursinho é diferente de mentoria',
     modesLabel: 'Comparar: mentoria ou cursinho',
+    // 4ª versão (2026-12-31): "Mentoria ≠ Cursinho" em duas linhas e textos
+    // mais curtos, cada um aberto pela ideia principal em azul.
+    titleSplit: {
+      first: 'Mentoria',
+      sign: '≠',
+      second: 'Cursinho',
+      label: 'Mentoria é diferente de cursinho',
+    },
+    short: {
+      mentoria: [
+        { text: 'Acompanha você', accent: true },
+        {
+          text: '. No MAPA, dois mentores aprovados em Medicina olham para os seus resultados: um cuida do planejamento, o outro, dos simulados. Toda semana você se reúne com um deles, online, e ajusta a sua rota.',
+        },
+      ] satisfies TextPart[],
+      cursinho: [
+        { text: 'Ensina o conteúdo', accent: true },
+        {
+          text: '. Você assiste às aulas, recebe o material e segue um cronograma feito para a turma toda. Depois da aula, é com você decidir o que revisar e entender por que errou.',
+        },
+      ] satisfies TextPart[],
+    },
+    mentors: {
+      label: 'Conhecer mentores',
+      action: 'meetMentors',
+      groupLabel: 'Alguns dos mentores do MAPA',
+    },
     pause: 'Pausar animações',
     play: 'Reproduzir animações',
     columns: [
