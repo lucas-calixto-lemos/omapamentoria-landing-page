@@ -60,6 +60,11 @@ const SHOW_BOT = false;
  *  scripts/media/vectorize_mapa.py. Desligado: o cliente testou e não
  *  gostou (2026-12-31); `true` mostra de novo. */
 const LOGO_MAPA = false;
+/** Versão com grade: faixa azul-marinho até as laterais da tela com vidro
+ *  fosco por fora das linhas. Desligada a pedido do cliente (2026-12-31: o
+ *  retângulo volta ao tamanho de antes; o vidro fica só na corrente de
+ *  aprovados). `true` volta a faixa e o vidro. */
+const HERO_BLEED = false;
 const LOGO_WORD = 'MAPA';
 const X_SIZE = 8.3;
 const X_STEP_X = 11.9;
@@ -187,7 +192,7 @@ const widths = [640, 960, 1280, 1680, 2100, geometry.frame.width];
       {/* Versão com grade: o azul-marinho continua até as laterais da tela
        * (por trás do painel, acompanhando o mouse com ele). Na versão sem
        * grade, não aparece. */}
-      <div class="hero__bleed grid-only" aria-hidden="true"></div>
+      {HERO_BLEED && <div class="hero__bleed grid-only" aria-hidden="true"></div>}
       {/* Xis decorativos: um bloco de cada lado, preso à lateral do painel
        * (acompanha o mouse com ele). */}
       {SHOW_X &&
@@ -240,7 +245,7 @@ const widths = [640, 960, 1280, 1680, 2100, geometry.frame.width];
     </div>
     {/* Versão com grade: vidro fosco por cima do azul que passa das linhas
      * verticais (styles/grid.css). */}
-    <div class="hero__glass grid-glass" aria-hidden="true"></div>
+    {HERO_BLEED && <div class="hero__glass grid-glass" aria-hidden="true"></div>}
   </figure>
 
   {SHOW_BOT && (

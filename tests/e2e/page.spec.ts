@@ -78,14 +78,14 @@ test.describe('geral', () => {
     else await expect(page.locator('html')).not.toHaveAttribute('data-grid');
   });
 
-  test('duas versões: com grade (faixa azul até a borda + vidro) e sem grade (intacta)', async ({ page }) => {
+  test('duas versões: com grade (vidro na corrente) e sem grade (intacta)', async ({ page }) => {
     await page.goto('/');
     const look = () =>
       page.evaluate(() => {
         const css = (s: string, p = '') => getComputedStyle(document.querySelector(s)!, p || null);
         return {
-          bleed: css('.hero__bleed').display,
-          glass: css('.hero__glass').display,
+          // Faixa azul até a borda e vidro no Hero: desligados (HERO_BLEED).
+          heroBleed: document.querySelectorAll('.hero__bleed, .hero__glass').length,
           cardsGlass: css('.approved__glass').display,
           blur: css('.approved__glass', '::before').backdropFilter,
           pointer: css('.approved__glass').pointerEvents,
@@ -94,16 +94,13 @@ test.describe('geral', () => {
       });
     await page.evaluate(() => document.documentElement.setAttribute('data-grid', ''));
     const on = await look();
-    expect(on.bleed).toBe('block');
-    expect(on.glass).toBe('block');
+    expect(on.heroBleed).toBe(0);
     expect(on.cardsGlass).toBe('block');
     expect(on.blur).toContain('blur');
     expect(on.pointer).toBe('none'); // o hover dos cards passa pelo vidro
     expect(on.mask).toBe('none');
     await page.evaluate(() => document.documentElement.removeAttribute('data-grid'));
     const off = await look();
-    expect(off.bleed).toBe('none');
-    expect(off.glass).toBe('none');
     expect(off.cardsGlass).toBe('none');
     expect(off.mask).toContain('linear-gradient'); // pontas esmaecidas de volta
   });
