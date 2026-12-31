@@ -3,6 +3,7 @@
 @import './tokens.css';
 @import './grid.css';
 @import './square.css';
+@import './reveal.css';
 
 *,
 *::before,

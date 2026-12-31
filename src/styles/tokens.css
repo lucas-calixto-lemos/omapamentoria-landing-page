@@ -180,6 +180,10 @@
   --btn-push: 10px;
   --dur-nav: 520ms;
   --dur-dim: 700ms;
+  /* Fade de entrada (styles/reveal.css): curto e com freio no fim, para o
+     site parecer pronto rápido. */
+  --dur-reveal: 750ms;
+  --ease-reveal: var(--ease-out);
 
   /* ---------- Mapa 3D entre o Hero e a seção 2 (caixa 2D que o contém).
      Proporção fixa 640:420; aumentado ~15% a pedido do cliente. */

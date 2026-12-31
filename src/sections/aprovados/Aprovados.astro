@@ -40,7 +40,8 @@ const { approved } = CONTENT;
   {/* Focável: quem usa teclado pausa a corrente e, sem animação, rola a faixa. */}
   {/* eslint-disable-next-line astro/jsx-a11y/no-noninteractive-tabindex */}
   <div class="approved__strip" tabindex="0" role="region" aria-label={approved.stripLabel} data-marquee-strip>
-    <div class="approved__track" data-marquee-track>
+    {/* data-reveal na trilha (não na faixa focável): fade de entrada, lib/reveal.ts. */}
+    <div class="approved__track" data-marquee-track data-reveal>
       <ul class="approved__list" data-marquee-group>
         {people.map((person) => (
           <li>

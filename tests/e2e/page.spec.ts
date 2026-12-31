@@ -702,3 +702,39 @@ test.describe('O que é: Mentoria | Cursinho', () => {
     await ctx.close();
   });
 });
+
+test.describe('fade de entrada', () => {
+  test('Hero entra com fade ao abrir; blocos abaixo da tela entram ao aparecer, uma vez só', async ({
+    page,
+  }) => {
+    const errors = trackErrors(page);
+    await page.goto('/');
+    const heroAnim = await page.evaluate(() =>
+      ['.hero__title', '.hero__lead', '.hero__actions', '.hero__media'].map(
+        (s) => getComputedStyle(document.querySelector(s)!).animationName,
+      ),
+    );
+    expect(heroAnim).toEqual(['reveal-in', 'reveal-in', 'reveal-in', 'reveal-in']);
+
+    // A seção "O que é" começa abaixo da tela: escondida até aparecer.
+    const title = page.locator('.split__title');
+    await expect(title).toHaveAttribute('data-reveal-pending', '');
+    expect(await title.evaluate((el) => getComputedStyle(el).opacity)).toBe('0');
+    await title.scrollIntoViewIfNeeded();
+    await expect(title).not.toHaveAttribute('data-reveal-pending');
+    await expect.poll(() => title.evaluate((el) => getComputedStyle(el).opacity)).toBe('1');
+    await expect(title).not.toHaveAttribute('data-revealing'); // limpo ao terminar
+    expect(errors).toEqual([]);
+  });
+
+  test('reduzir movimento: nada é escondido nem animado', async ({ browser }) => {
+    const ctx = await browser.newContext({ reducedMotion: 'reduce' });
+    const page = await ctx.newPage();
+    await page.goto('/');
+    await expect(page.locator('[data-reveal-pending]')).toHaveCount(0);
+    expect(
+      await page.evaluate(() => getComputedStyle(document.querySelector('.hero__title')!).animationName),
+    ).toBe('none');
+    await ctx.close();
+  });
+});

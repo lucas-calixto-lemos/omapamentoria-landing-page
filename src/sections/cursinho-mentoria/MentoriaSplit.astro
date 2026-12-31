@@ -82,7 +82,7 @@ const MentorsTag = mentorsLink.tag;
 <Section id={SECTION_IDS.oQueE} class="split">
   <div class="split__inner" data-swap data-mode={INITIAL}>
     <div class="split__copy">
-      <h2 class="split__title">
+      <h2 class="split__title" data-reveal>
         <span class="visually-hidden">{compare.titleSplit.label}</span>
         <span aria-hidden="true">
           <span class="split__line">
@@ -93,7 +93,7 @@ const MentorsTag = mentorsLink.tag;
         </span>
       </h2>
 
-      <div class="split__texts">
+      <div class="split__texts" data-reveal="1">
         {modes.map((mode) => (
           <div
             class="split__text-box"
@@ -130,7 +130,7 @@ const MentorsTag = mentorsLink.tag;
       </div>
     </div>
 
-    <div class="split__stage">
+    <div class="split__stage" data-reveal="2">
       {modes.map((mode) => (
         <div class="split__media" data-swap-media data-key={mode.key}>
           <video
@@ -155,7 +155,7 @@ const MentorsTag = mentorsLink.tag;
       ))}
     </div>
 
-    <div class="split__controls">
+    <div class="split__controls" data-reveal="3">
       <div class="split__switch" role="tablist" aria-label={compare.modesLabel}>
         <span class="split__thumb" data-modes-thumb aria-hidden="true"></span>
         {modes.map((mode) => (

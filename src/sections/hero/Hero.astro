@@ -296,6 +296,34 @@ const widths = [640, 960, 1280, 1680, 2100, geometry.frame.width];
     align-items: center;
   }
 
+  /* Fade de entrada ao abrir o site (pedido do cliente, 2026-12-31): só CSS,
+   * começa na primeira pintura, sem esperar JavaScript. Título, subtítulo,
+   * botões e foto entram em sequência, com degraus curtos (o site parece
+   * pronto em menos de 1 s). Keyframes em styles/reveal.css. */
+  @media (prefers-reduced-motion: no-preference) {
+    .hero__title,
+    .hero__lead,
+    .hero__actions,
+    .hero__media {
+      animation: reveal-in var(--dur-reveal) var(--ease-reveal) both;
+    }
+
+    .hero__lead {
+      animation-delay: 80ms;
+    }
+
+    .hero__actions {
+      animation-delay: 160ms;
+    }
+
+    .hero__media {
+      --reveal-y: 28px;
+
+      animation-duration: 950ms;
+      animation-delay: 220ms;
+    }
+  }
+
   .hero__title {
     color: var(--color-navy);
     font-size: var(--fs-hero-title);
