@@ -738,3 +738,23 @@ test.describe('fade de entrada', () => {
     await ctx.close();
   });
 });
+
+test('O que é: o zoom acompanha a animação (menor no close, maior na cena final)', async ({ page }) => {
+  await page.goto('/');
+  await page.locator('[data-swap]').scrollIntoViewIfNeeded();
+  const scale = () =>
+    page.evaluate(() => {
+      const m = /scale\(([\d.]+)\)/.exec(
+        document.querySelector<HTMLElement>('[data-swap-video="mentoria"]')!.style.transform,
+      );
+      return m ? Number(m[1]) : NaN;
+    });
+  await expect.poll(scale).toBeLessThan(1);
+  await page.evaluate(() => {
+    document.querySelector<HTMLVideoElement>('[data-swap-video="mentoria"]')!.currentTime = 8.5;
+  });
+  await expect.poll(scale, { timeout: 5000 }).toBeGreaterThan(1.1);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
+    await page.evaluate(() => document.documentElement.clientWidth),
+  );
+});

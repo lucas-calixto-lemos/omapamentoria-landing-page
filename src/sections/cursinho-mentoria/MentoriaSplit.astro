@@ -196,10 +196,12 @@ const MentorsTag = mentorsLink.tag;
 <script>
   import { initTidyRag } from '../../lib/tidy-rag';
   import { initSwap } from './swap';
+  import { initZoom } from './zoom';
 
   const root = document.querySelector<HTMLElement>('[data-swap]');
   if (root) {
     initSwap(root);
+    initZoom(root);
     initTidyRag(root.querySelectorAll<HTMLElement>('[data-tidy]'));
   }
 </script>
@@ -207,6 +209,9 @@ const MentorsTag = mentorsLink.tag;
 <style>
   .split {
     z-index: var(--z-section);
+    /* O zoom da animação (zoom.ts) pode passar da tela: corta sem criar
+     * rolagem lateral. */
+    overflow-x: clip;
     padding: clamp(48px, 6vw, 96px) 0 clamp(40px, 5vw, 80px);
     background: var(--color-white);
   }
@@ -219,7 +224,7 @@ const MentorsTag = mentorsLink.tag;
 
     position: relative;
     display: grid;
-    grid-template-columns: minmax(0, 0.36fr) minmax(0, 0.64fr);
+    grid-template-columns: minmax(0, 0.4fr) minmax(0, 0.6fr);
     align-items: center;
     width: min(1480px, 100% - 2 * clamp(20px, 4.5vw, 72px));
     margin-inline: auto;
@@ -268,7 +273,7 @@ const MentorsTag = mentorsLink.tag;
   /* Os dois textos ocupam a mesma célula: a altura não muda na troca. */
   .split__texts {
     display: grid;
-    max-width: 30em;
+    max-width: 32em;
     margin-top: clamp(32px, 5vw, 76px);
   }
 
@@ -293,7 +298,8 @@ const MentorsTag = mentorsLink.tag;
   .split__text {
     max-width: 100%;
     color: var(--color-ink-soft);
-    font-size: clamp(15px, 1.15vw, 18px);
+    /* Maior desde 2026-12-31 (pedido do cliente): o texto ocupa mais da tela. */
+    font-size: clamp(16px, 1.4vw, 22px);
     font-weight: var(--fw-text);
     line-height: 1.45;
     /* Justificado (pedido do cliente, 2026-12-31, como no print). A largura
@@ -371,9 +377,12 @@ const MentorsTag = mentorsLink.tag;
   }
 
   /* ---------- Animação: grande, à direita, um pouco por baixo do texto */
+  /* Sem z-index de propósito: um z-index aqui isolaria a camada, e o
+   * multiply dos vídeos deixaria de ver o fundo da seção (as linhas da grade
+   * sumiriam atrás do vídeo aproximado). O texto (z 2) e o toggle (z 3) já
+   * ficam por cima. */
   .split__stage {
     position: relative;
-    z-index: 1;
     grid-area: 1 / 2;
     margin-left: -6%;
     aspect-ratio: 1120 / 700;
@@ -402,10 +411,13 @@ const MentorsTag = mentorsLink.tag;
       transform 900ms var(--ease-soft) 140ms;
   }
 
+  /* Zoom que acompanha a animação (zoom.ts): transform só no vídeo. */
   .split__video {
     display: block;
     width: 100%;
     height: 100%;
+    transform-origin: 50% 50%;
+    will-change: transform;
   }
 
   /* ---------- Toggle (por cima da animação) + pausa */
