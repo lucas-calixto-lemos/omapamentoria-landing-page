@@ -17,9 +17,9 @@ import { APPROVED } from '../../config/approved';
 import { CONTENT } from '../../config/content';
 import { SECTION_IDS } from '../../config/sections';
 
-/** Versão usada no site publicado. No dev, clicar no "O" do logo alterna as
- *  duas (VariantSwitch.astro). */
-const VARIANT: ApprovedCardVariant = 'full';
+/** Versão usada no site publicado (2026-12-31: a 3d, da referência do
+ *  cliente). No dev, clicar no "O" do logo alterna as três (VariantSwitch.astro). */
+const VARIANT: ApprovedCardVariant = '3d';
 
 const photos = import.meta.glob<{ default: ImageMetadata }>('../../assets/aprovados/*.webp', { eager: true });
 const people = APPROVED.map(({ photo, ...person }) => {
@@ -48,15 +48,26 @@ const { approved } = CONTENT;
 </Section>
 
 <script>
+  import { initCardTilt } from './card-tilt';
   import { initMarquee } from './marquee';
 
   const strip = document.querySelector<HTMLElement>('[data-marquee-strip]');
-  if (strip) initMarquee(strip);
+  if (strip) {
+    initMarquee(strip);
+    initCardTilt(strip);
+  }
 </script>
 
 <style>
   .approved {
     --approved-gap: 16px;
+    /* Folga em cima e embaixo da corrente para o card crescer e inclinar no
+     * hover sem ser cortado (a faixa corta o que passa dela). A margem
+     * negativa devolve a folga: o layout não muda. */
+    --approved-room: 32px;
+    /* Quanto os vizinhos se afastam do card em foco: o que ele cresce de
+     * cada lado (10% ÷ 2) + um respiro. */
+    --approved-push: calc(var(--approved-card-w) * 0.05 + 10px);
 
     z-index: var(--z-section);
     /* Da foto até a corrente: os xis de baixo passam da base do painel
@@ -69,6 +80,7 @@ const { approved } = CONTENT;
 
   /* Sem animação (movimento reduzido ou sem JS): rolagem lateral comum. */
   .approved__strip {
+    margin-block: calc(-1 * var(--approved-room));
     overflow-x: auto;
     overscroll-behavior-x: contain;
     scrollbar-width: none;
@@ -100,8 +112,35 @@ const { approved } = CONTENT;
   .approved__list {
     display: flex;
     gap: var(--approved-gap);
-    padding: 4px var(--approved-gap) 4px 0;
+    padding: calc(var(--approved-room) + 4px) var(--approved-gap) calc(var(--approved-room) + 4px) 0;
     list-style: none;
+  }
+
+  /* ---------- Hover num estudante (pedido do cliente, 2026-12-31): o card
+   * cresce e inclina (ApprovedCard.astro + card-tilt.ts), a corrente entra em
+   * câmera lenta (marquee.ts) e os vizinhos se afastam, como nos botões: os
+   * de antes para a esquerda, os de depois para a direita, mais devagar que
+   * o crescer. Vale também entre uma lista e outra da corrente (as cópias).
+   * Usa a propriedade `translate`, que não briga com o `transform` do card. */
+  .approved__list > li {
+    position: relative;
+    transition: translate var(--dur-btn-push) var(--ease-push);
+  }
+
+  @media (hover: hover) and (prefers-reduced-motion: no-preference) {
+    .approved__list > li:hover {
+      z-index: 1;
+    }
+
+    .approved__list > li:hover ~ li,
+    .approved__list:has(> li:hover) ~ .approved__list > li {
+      translate: var(--approved-push) 0;
+    }
+
+    .approved__list > li:has(~ li:hover),
+    .approved__list:has(~ .approved__list > li:hover) > li {
+      translate: calc(-1 * var(--approved-push)) 0;
+    }
   }
 
   @media (max-width: 639px) {

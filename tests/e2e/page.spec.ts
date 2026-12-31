@@ -71,7 +71,7 @@ test.describe('geral', () => {
     // O atalho do dev (clique no "O" do logo troca a moldura) não vai para o build.
     const logo = (await page.locator('[data-nav] .nav__brand img').boundingBox())!;
     await page.mouse.click(logo.x + logo.width * 0.3, logo.y + logo.height / 2);
-    await expect(cards.first()).toHaveAttribute('data-variant', 'full');
+    await expect(cards.first()).toHaveAttribute('data-variant', '3d');
   });
 
   test('botões pendentes: clique não navega, não pula e não gera erro', async ({ page }) => {
@@ -237,7 +237,9 @@ test.describe('desktop', () => {
     }
   });
 
-  test('aprovados: a corrente anda para a esquerda e pausa com o mouse em cima', async ({ page }) => {
+  test('aprovados: a corrente anda para a esquerda; câmera lenta com o mouse num estudante, pausa com foco', async ({
+    page,
+  }) => {
     await page.goto('/');
     const strip = page.locator('[data-marquee-strip]');
     await strip.scrollIntoViewIfNeeded();
@@ -246,16 +248,65 @@ test.describe('desktop', () => {
       page.evaluate(
         () => new DOMMatrix(getComputedStyle(document.querySelector('[data-marquee-track]')!).transform).m41,
       );
+    const speed = async (): Promise<number> => {
+      const a = await x();
+      await page.waitForTimeout(1000);
+      return a - (await x());
+    };
     const x0 = await x();
     await expect.poll(x).toBeLessThan(x0 - 10);
-    // Cópias existem só para o loop: escondidas do leitor de tela e inertes.
-    await expect(page.locator('[data-marquee-echo]').first()).toHaveAttribute('aria-hidden', 'true');
-    const box = (await strip.boundingBox())!;
-    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    // Cópias existem só para o loop: escondidas do leitor de tela, mas não
+    // inertes (o hover dos cards vale nelas também).
+    const echo = page.locator('[data-marquee-echo]').first();
+    await expect(echo).toHaveAttribute('aria-hidden', 'true');
+    expect(await echo.evaluate((el) => (el as HTMLElement).inert)).toBe(false);
+    const normal = await speed();
+    expect(normal).toBeGreaterThan(30);
+    // Mouse num card: fica bem mais lenta, mas não para.
+    const card = (await page.locator('[data-marquee-group] li').nth(2).boundingBox())!;
+    await page.mouse.move(card.x + card.width / 2, card.y + card.height / 2);
+    await page.waitForTimeout(800);
+    const slow = await speed();
+    expect(slow).toBeGreaterThan(0.5);
+    expect(slow).toBeLessThan(normal * 0.3);
+    // Foco de teclado: pausa (WCAG 2.2.2).
+    await page.mouse.move(5, 5);
+    await strip.focus();
     await page.waitForTimeout(100);
-    const paused = await x();
-    await page.waitForTimeout(400);
-    expect(Math.abs((await x()) - paused)).toBeLessThan(1);
+    expect(Math.abs(await speed())).toBeLessThan(1);
+  });
+
+  test('aprovados: hover num estudante: o card cresce e inclina para onde está o mouse, os vizinhos se afastam', async ({
+    page,
+  }) => {
+    await page.goto('/');
+    const strip = page.locator('[data-marquee-strip]');
+    await strip.scrollIntoViewIfNeeded();
+    await expect(strip).toHaveAttribute('data-marquee', 'on');
+    const items = page.locator('[data-marquee-group] > li');
+    const box = (await items.nth(2).boundingBox())!;
+    // Canto de cima, à direita: a direita e o topo vão para trás.
+    await page.mouse.move(box.x + box.width * 0.9, box.y + box.height * 0.1);
+    await page.mouse.move(box.x + box.width * 0.92, box.y + box.height * 0.1);
+    await page.waitForTimeout(700);
+    const state = await page.evaluate(() => {
+      const lis = [...document.querySelectorAll('[data-marquee-group] > li')];
+      const card = lis[2]!.querySelector<HTMLElement>('[data-approved-card]')!;
+      const tr = (el: Element): number =>
+        Number(getComputedStyle(el).translate.split(' ')[0]?.replace('px', '') || 0);
+      return {
+        scale: getComputedStyle(card).getPropertyValue('--s').trim(),
+        rx: parseFloat(card.style.getPropertyValue('--rx')),
+        ry: parseFloat(card.style.getPropertyValue('--ry')),
+        before: tr(lis[1]!),
+        after: tr(lis[3]!),
+      };
+    });
+    expect(state.scale).toBe('1.1');
+    expect(state.ry).toBeGreaterThan(5);
+    expect(state.rx).toBeGreaterThan(5);
+    expect(state.before).toBeLessThan(-10);
+    expect(state.after).toBeGreaterThan(10);
   });
 
   test('scroll horizontal: roda move para o lado e libera a página nas pontas', async ({ page }) => {
